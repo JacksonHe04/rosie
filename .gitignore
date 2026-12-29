@@ -1,7 +1,7 @@
 # ==============================
-# Project-specific (private / local)
+# Project-specific (local / private)
 # ==============================
-/infinite-canvas-0.18.0/
+/AGENTS.md
 /.agents/
 /.claude/
 /projects/
@@ -41,7 +41,7 @@ __pycache__/
 venv/
 
 # ==============================
-# Media files
+# Media files (keep large binaries out of Git)
 # ==============================
 
 # Images
@@ -51,7 +51,6 @@ venv/
 *.gif
 *.bmp
 *.webp
-*.svg
 *.ico
 *.tiff
 *.tif
@@ -78,9 +77,8 @@ venv/
 *.mpg
 *.mpeg
 *.3gp
-*.ts
-# 例外：infinite-canvas-bridge 的 TypeScript 源码（*.ts 同时匹配视频 TS 流）
-!infinite-canvas-bridge/**/*.ts
+*.mts
+*.m2ts
 
 # Audio & subtitles / lyrics
 *.mp3
@@ -97,7 +95,7 @@ venv/
 *.vtt
 *.ass
 
-# Other media / documents
+# Other media / archives
 *.pdf
 *.zip
 *.tar

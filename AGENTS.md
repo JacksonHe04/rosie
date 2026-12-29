@@ -1,27 +1,20 @@
-# ROSIE
+# ROSIE — 本地工作区约定（本文件已 gitignore，不入公开仓）
 
-我们会调用图像/视频生成类模型 API，以及 FFmpeg，来实现从 0 到 1 的优质视频制作。
+本仓库本身是公开的 **Rosie** Skill（去 SaaS、去 Harness 的 Video Agent Infra，无内置 Harness Loop，任意 Agent Harness 均可加载 `SKILL.md` 使用）。
 
-以 `projects/<project-name>` 存放各自的视频项目素材与分镜（`/projects/` 已 gitignore，仅留本地）。
+## 本地模型调用路由（仅本机生效）
 
-## fal.ai
+- **首选调用通道**：本地制作视频项目时，优先使用 **`$sand-maas`** 技能调用多模态模型 API（生图、生视频、参考图/首尾帧生视频、TTS、声音复刻、音乐、音频理解等）。
+- **公开仓红线**：本仓库对外公开（`JacksonHe04/rosie`），`SKILL.md`、`README.md`、`references/`、`scripts/`、`assets/` 中**一律不提及 Sand、MaaS、公司内部模型名或私有路径**，保持完全通用的 Video Agent Infra 定位。
+- **生成前确认**：任何会产生模型调用费用或批量出片的请求，发起前必须经用户确认。
 
-- 凭证：`FAL_API_KEY` 在 `.env.local`（已 gitignore，模板见 `.env.example`）；调 API/CLI 前导出为 `FAL_KEY`（见 [fal-api-queue.md](docs/fal/fal-api-queue.md)）。
-- CLI：`fal` 已通过 `uv tool` 安装（安装/升级/用法见 [fal-cli-guide.md](docs/fal/fal-cli-guide.md)）。
-- 文档（[docs/fal/](docs/fal/)）：
-  - [fal API / Queue 调用模式](docs/fal/fal-api-queue.md) — 认证、同步/队列异步、webhook
-  - [生图速查](docs/fal/text-to-image.md) — FLUX / Nano Banana Pro 等
-  - [生视频速查](docs/fal/text-to-video.md) — MiniMax H3 / Seedance 等，长任务走队列
-  - [生音频速查](docs/fal/audio.md) — TTS / 音乐 / 音效
-- 生成类操作统一走 vidmuse CLI（模型偏好见下）；**任何生成请求发起前必须经用户确认**。
-- 模型偏好：生成统一走 vidmuse CLI（本地文件自动上传、`--async` 轮询）；生图优先 `bytedance/seedream/v5/pro`（多图参考、人物一致性好），生视频优先 `seedance-2.5/frame_to_video`；MP4 重生成用 `minimax/hailuo-h3`（ref2video）。fal 直连仅作备选。
-- 付费操作注意控制量，单价见各模型页与 billing 控制台。
+## 本地项目目录（已 gitignore）
 
-## 模型选型
+所有具体视频项目放在 `/projects/<slug>/` 下（本地保留，不提交到公开仓），支持多类型创作：
+- `projects/260914-rosie/` — 首个 MV 项目
+- 后续扩展：咕嘎动画主题、MV 类型、短剧类型等
 
-- 生图优先使用 `bytedance/seedream/v5/pro`（vidmuse CLI，多图参考、人物一致性好）
-- 生视频优先使用 `seedance-2.5/frame_to_video`；MP4 重生成用 `minimax/hailuo-h3`（ref2video）
+## 历史归档位置
 
-## 目录结构
-
-- infinite-canvas-0.18.0/: 无限画布完整开源代码
+- 原 `infinite-canvas-0.18.0` 与 `infinite-canvas-bridge` 源码已迁至上级卫星目录 `../../_satellites/`。
+- 早期历史提交已归档于私有仓 `JacksonHe04/rosie-archive`。
