@@ -1,0 +1,108 @@
+# ==============================
+# Project-specific (private / local)
+# ==============================
+/infinite-canvas-0.18.0/
+/.agents/
+/.claude/
+/projects/
+
+# ==============================
+# General
+# ==============================
+.DS_Store
+Thumbs.db
+*.log
+*-payload.json
+.env
+.env.*
+!.env.example
+.envrc
+
+# Dependencies & builds
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Editors & IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ==============================
+# Media files
+# ==============================
+
+# Images
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp
+*.svg
+*.ico
+*.tiff
+*.tif
+*.heic
+*.heif
+*.avif
+*.raw
+*.cr2
+*.nef
+*.psd
+*.ai
+*.xcf
+*.sketch
+
+# Videos
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.flv
+*.wmv
+*.m4v
+*.mpg
+*.mpeg
+*.3gp
+*.ts
+# 例外：infinite-canvas-bridge 的 TypeScript 源码（*.ts 同时匹配视频 TS 流）
+!infinite-canvas-bridge/**/*.ts
+
+# Audio & subtitles / lyrics
+*.mp3
+*.wav
+*.flac
+*.aac
+*.ogg
+*.m4a
+*.wma
+*.aiff
+*.opus
+*.lrc
+*.srt
+*.vtt
+*.ass
+
+# Other media / documents
+*.pdf
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+*.dmg
+*.iso
