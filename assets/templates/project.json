@@ -1,0 +1,28 @@
+{
+  "schema_version": "0.1",
+  "slug": "example-project",
+  "title": "Untitled Video Project",
+  "format": "general",
+  "created_at": "2026-01-01",
+  "spec": {
+    "aspect_ratio": "16:9",
+    "resolution": "1920x1080",
+    "fps": 24,
+    "target_duration_sec": 60,
+    "audio_mode": "bgm_only",
+    "subtitles": false
+  },
+  "style": {
+    "visual_direction": "",
+    "palette": "",
+    "camera_language": "",
+    "negative_rules": []
+  },
+  "cast": [],
+  "tracks": {
+    "bgm": null,
+    "voiceover": [],
+    "sfx": []
+  },
+  "shots": []
+}
