@@ -27,7 +27,7 @@ npx skills add JacksonHe04/rosie --list
 - **No embedded harness loop**: Does not compete with your coding agent's loop, memory, or subagent model. Works identically across Codex, Claude Code, Antigravity, and future harnesses.
 - **Bring any model API**: Use any image, video, TTS, music, SFX, or vision model — via REST/Queue APIs, CLIs, MCP servers, or another installed skill.
 - **Multi-format ready**: Built for **MV**, **animation / IP shorts**, **short drama**, and **promos / visual essays**.
-- **Deterministic assembly**: Uses `ffprobe` + `ffmpeg` scripts for exact timing, stream normalization, audio mixing, and frame-strip quality checks.
+- **Deterministic assembly**: Binds `mediakit-cli --local` (18 offline, schema-validated editing tools with zero API key) alongside raw `ffmpeg`/`ffprobe` scripts for exact timing, cover frames, stream normalization, audio mixing, and QC strips.
 
 ## Repository Structure
 
@@ -42,6 +42,7 @@ rosie/
 │   ├── pipeline.md            # 6-stage video production pipeline & stage gates
 │   ├── formats.md             # Recipes for MV, animation, short drama, promo
 │   ├── model-adapters.md      # Provider-agnostic modality contract & cost gate
+│   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing tools (18 tools)
 │   └── ffmpeg-assembly.md     # Normalization, sync, audio mix, transitions & QC
 ├── scripts/                   # Deterministic Python stdlib scripts (no runtime deps)
 │   ├── init_project.py        # Scaffold a new project under projects/<slug>/
@@ -58,7 +59,13 @@ rosie/
 ### Prerequisites
 
 - Python 3.10+
-- `ffmpeg` and `ffprobe` available in `PATH`
+- `ffmpeg` and `ffprobe` available in `PATH` (on macOS, install `brew install ffmpeg-full` for full `libass`/`freetype` subtitle burning support)
+- *(Recommended, offline)* `@volcengine/mediakit-cli` in **local-first** mode (no account or API key required for the 18 local tools):
+  ```bash
+  npx @volcengine/mediakit-cli install -y
+  mediakit-cli init --mode local-first --yes
+  mediakit-cli doctor
+  ```
 - Access to any multimodal model API / CLI / skill for image, video, and audio generation
 
 ### Scaffold a project

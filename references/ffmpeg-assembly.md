@@ -1,5 +1,7 @@
 # FFmpeg Assembly & Quality Control
 
+> For standard offline edits (trim, concat, mix, mux, fade, speed, volume, image overlay, subtitle burn-in, greenscreen keying), prefer Rosie's bound `mediakit-cli --local` tools first ([mediakit-local.md](mediakit-local.md)) to avoid fragile filtergraph syntax. Use the raw FFmpeg recipes below for low-level control: stream normalization, cover frames, `tpad` holds, `loudnorm`, and QC contact sheets.
+
 Use FFmpeg deterministically after probing all input files with `python3 scripts/probe_assets.py <dir>`.
 
 ## 1. Normalize Clips Before Concatenation
