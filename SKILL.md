@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.4.0"
+  version: "0.5.0"
   updated: "2026-12-31"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -50,6 +50,7 @@ rosie/
 │   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos/Live Photos into JSON + 5x5 sheets
 │   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
 │   ├── analyze_reference_mv.py # Deconstruct reference MV cut/micro-strobe cadence & lighting stats
+│   ├── track_cost.py          # Pre-flight cost estimator & per-project cost ledger (actual vs public equiv)
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, transparent logo extract & surgical frame patch
 └── assets/
     └── templates/
@@ -104,6 +105,11 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
 - Deconstruct a reference MV's cut cadence, 25fps micro-strobe bursts, white flashes, black dips, and darkness/contrast profile:
   ```bash
   python3 scripts/analyze_reference_mv.py reference.mp4 --out-dir projects/<slug>/output/ref-analysis
+  ```
+- Estimate batch cost before spending & maintain a per-project cost ledger (`design/cost-ledger.json` → `project.json -> cost_summary`):
+  ```bash
+  python3 scripts/track_cost.py estimate --video-sec 120 --video-rate 0.08 --images 4 --image-rate 0.11
+  python3 scripts/track_cost.py summary projects/<slug>/design/cost-ledger.json --sync-project projects/<slug>/project.json --markdown
   ```
 - Run local optical post-production (transparent logo cutout, pixel-exact bottom-left equal-scale serif bilingual subtitles, surgical frame-range patching — zero NLE agent paywalls):
   ```bash

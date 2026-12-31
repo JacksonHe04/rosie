@@ -18,11 +18,11 @@ Map each production step to the best available provider in your environment:
 
 ## Mandatory Operational Rules
 
-1. **Confirm before spending**: Before running any paid or multi-shot generation call, summarize:
+1. **Confirm before spending & log costs**: Before running any paid or multi-shot generation call, estimate the batch via `scripts/track_cost.py estimate` and summarize:
    - Shot IDs and count
    - Modality & chosen model/provider
-   - Duration / resolution / key parameters
-   Wait for explicit user confirmation before executing.
+   - Duration / resolution / key parameters & estimated cost
+   Wait for explicit user confirmation before executing. After generation finishes, log calls into `design/cost-ledger.json` (`scripts/track_cost.py log`) and roll up `cost_summary` into `project.json` (`scripts/track_cost.py summary --sync-project`) so both actual billed spend (including `$0` dev/free tiers) and public-API equivalent cost (kept vs discarded takes) remain auditable.
 2. **Sync vs Async Queue**:
    - Short tasks (image gen, TTS) may run synchronously.
    - Long tasks (video gen, music gen) should use async submit → poll status (≥5–10s interval) → fetch final result URL to avoid gateway timeouts.

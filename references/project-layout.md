@@ -9,6 +9,7 @@ projects/<slug>/
 ├── project.json          # Single source of truth for spec, cast, tracks, and shots
 ├── design/
 │   ├── storyboard.md     # Acts, beat sheet, shotlist, transitions
+│   ├── cost-ledger.json  # Per-call API spend ledger (actual billed vs public equiv, kept vs discarded)
 │   └── notes.md          # Optional creative brief, lyrics/script, review logs
 ├── prompts/              # One Markdown file per generation unit (reproducible prompts)
 │   ├── sheet-<id>.md

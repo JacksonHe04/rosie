@@ -55,6 +55,7 @@ rosie/
 │   ├── catalog_assets.py      # Index 100+ photos/videos/Live Photos into 5x5 contact sheets
 │   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
 │   ├── analyze_reference_mv.py # Deconstruct reference MV cut/strobe cadence & lighting profile
+│   ├── track_cost.py          # Pre-flight cost estimator & per-project actual/public cost ledger
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, logo cutout & surgical patch
 ├── assets/
 │   └── templates/

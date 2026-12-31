@@ -25,5 +25,11 @@
     "voiceover": [],
     "sfx": []
   },
+  "cost_summary": {
+    "ledger": "design/cost-ledger.json",
+    "total_calls": 0,
+    "actual_billed_usd": 0.0,
+    "public_equiv_usd": 0.0
+  },
   "shots": []
 }
