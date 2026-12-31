@@ -7,9 +7,12 @@ Rosie supports multiple video genres on the same filesystem contract. Pick the r
 - **Clock source**: Master audio track (`assets/audio/bgm.*`) and optional timestamped lyrics (`.lrc`, kept locally and gitignored). Probe exact track duration first.
 - **Structure**: Map song sections (Intro / Verse / Pre-Chorus / Chorus / Bridge / Outro) to acts and shot windows.
 - **Generation pattern**:
-  - Prefer **multi-keyframe → multi-shot clips** (~8–12s integer clips covering one scene cluster) or beat-aligned 4–6s cuts.
+  - **End-to-end multishot at target cadence**: Trust modern video models to cut 6–8 shots directly inside an 8–10s clip at the target MV pace (`~1.0–1.5s/shot`) rather than over-generating slow `3.5s/shot` clips and trimming away 70%.
+  - **Real-photo documentary MVs**: Prefer local deterministic FFmpeg preprocessing (watermark crop + aspect crop + subtle low-saturation/exposure grade) over AI image-to-image repainting, which tends to hallucinate fake golden glow and painterly skies.
+  - **Motion-vs-duration balance**: Give static-architecture or wide-landscape shots explicit fast world motion (hyperlapse traffic, racing clouds, rapid day-to-night transitions, brisk whip-pans/FPV rush). Keep inherently slow legible shots (logos, signs) short (`0.8–1.0s`).
+  - **Screen / UI text shots**: Never ask video diffusion models to scroll or synthesize new text on real screens (it causes garbled glyphs). Pre-sharpen screen photos without heavy grain, use a slightly calmer `1.3–1.6s` steady dolly-in, and explicitly lock all on-screen text static and readable.
   - Lock recurring people with character sheets passed as element/identity references (separate from start/end keyframes when the video API distinguishes identity refs from frame anchors).
-  - Generate video clips **muted** so no random model audio fights the BGM.
+  - Generate video clips **muted** (or drop native clip audio during mux) so no random model audio fights the BGM.
 - **Assembly**: Cut on musical beats; use hard cuts inside high-energy choruses and restrained crossfades/fade-outs at act boundaries; if a final shot ends slightly early, extend with subtle slow-motion or end-frame hold rather than cutting off the music.
 
 ## 2. Animation / IP Shorts (`format: "animation"`)

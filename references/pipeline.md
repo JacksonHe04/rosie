@@ -48,5 +48,5 @@ Never jump straight to video generation when recurring characters, props, or wor
 1. Run `python3 scripts/probe_assets.py projects/<slug>/assets` to verify actual durations, resolutions, fps, and audio streams.
 2. Normalize all selected clips to identical resolution, fps, SAR, pixel format (`yuv420p`), and audio layout before concatenating (see [ffmpeg-assembly.md](ffmpeg-assembly.md)).
 3. Assemble rough cut to `output/<slug>-rough.mp4`.
-4. Extract a visual QC contact sheet (`output/qc-strip.png`) and inspect transitions, continuity, sync, and black/frozen frames.
+4. **Review efficiently**: In interactive sessions, deliver the muxed playable cut directly to the user for human visual review (fastest and highest-signal). Reserve automated contact-sheet frame extraction (`output/qc-strip.png`) for unattended batch QA or when debugging specific frame defects.
 5. Regenerate only the failing shots, re-assemble `output/<slug>-final.mp4`, and update `project.json`.

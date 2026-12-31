@@ -66,6 +66,11 @@ MEDIAKIT_SURFACE=skill MEDIAKIT_RUNTIME=unknown \
 | --- | --- | --- |
 | `video` | `matte-greenscreen-video` | Chroma-key greenscreen or solid-color background locally |
 
+## Practical Notes & Pitfalls (Field-Tested)
+
+- **`trim-audio` outputs AAC**: In `--local` mode, `mediakit-cli --local editing trim-audio` encodes output as AAC. Always pass an `.m4a` (not `.mp3`) path to `--output-path`, otherwise FFmpeg fails writing AAC into an MP3 container.
+- **Surgical watermark erasure (optional Cloud)**: When a real source photo has a corner watermark that cannot be cropped away cleanly, `mediakit-cli --cloud image erase-image --standard-scene selected_area_erase --selected-area '{"top_left_x":...}'` removes it cleanly (pre-scale inputs to ≤ `2560×1440` and ≤ `10 MB` first; requires `MEDIAKIT_API_KEY` and user confirmation).
+
 ## When to Drop Down to Raw FFmpeg
 
 Use raw `ffmpeg` ([ffmpeg-assembly.md](ffmpeg-assembly.md)) instead of `mediakit-cli --local` when you need low-level control that local templates do not expose:

@@ -6,8 +6,8 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.2.0"
-  updated: "2026-12-30"
+  version: "0.3.0"
+  updated: "2026-12-31"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
   scope: public
@@ -41,7 +41,10 @@ rosie/
 │   └── ffmpeg-assembly.md     # Normalization, sync, transitions, audio mix & QC strips
 ├── scripts/
 │   ├── init_project.py        # Scaffold projects/<slug>/ from templates
-│   └── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
+│   ├── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
+│   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos into JSON + 5x5 contact sheets
+│   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
+│   └── analyze_reference_mv.py # Deconstruct reference MV cut cadence, luma/sat & timeline sheets
 └── assets/
     └── templates/
         ├── project.json       # Declarative project manifest template
@@ -75,13 +78,23 @@ Read [references/pipeline.md](references/pipeline.md) for full stage details and
 5. **Video & Audio Generation**: Generate video clips (`assets/clips/`) and dialogue/SFX/music (`assets/audio/`). Respect the cost confirmation gate before every generation batch. Download remote URLs immediately to local disk.
 6. **FFmpeg Assembly & QC**: Probe every clip with `scripts/probe_assets.py`, normalize streams, assemble to `output/`, extract contact-sheet QC frames for inspection, and iterate on weak shots.
 
-### 3. Inspect media deterministically
+### 3. Inspect media, audio structure, and reference pacing deterministically
 
-Before cutting, syncing to beats, or assembling, probe actual files instead of assuming durations or codecs:
-
-```bash
-python3 scripts/probe_assets.py projects/<slug>/assets
-```
+- Probe durations/codecs: `python3 scripts/probe_assets.py projects/<slug>/assets`
+- Catalog 50–200+ mixed photos/videos into numbered `5×5` contact sheets (avoid reading 100 individual files):
+  ```bash
+  python3 scripts/catalog_assets.py projects/<slug>/assets/source \
+    --catalog-out projects/<slug>/design/source-catalog.json \
+    --sheets-dir projects/<slug>/output/source-sheets
+  ```
+- Extract audio energy & bass drops/pauses for MV timing:
+  ```bash
+  python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
+  ```
+- Deconstruct a reference MV's cut frequency, darkness/saturation, and visual rhythm:
+  ```bash
+  python3 scripts/analyze_reference_mv.py reference.mp4 --out-dir projects/<slug>/output/ref-analysis
+  ```
 
 ## Reference Map
 

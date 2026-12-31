@@ -46,7 +46,10 @@ rosie/
 │   └── ffmpeg-assembly.md     # Normalization, sync, audio mix, transitions & QC
 ├── scripts/                   # Deterministic Python stdlib scripts (no runtime deps)
 │   ├── init_project.py        # Scaffold a new project under projects/<slug>/
-│   └── probe_assets.py        # Inspect media metadata via ffprobe as JSON
+│   ├── probe_assets.py        # Inspect media metadata via ffprobe as JSON
+│   ├── catalog_assets.py      # Index 100+ photos/videos (EXIF/GPS) into 5x5 contact sheets
+│   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
+│   └── analyze_reference_mv.py # Deconstruct a reference MV's cut cadence & grading profile
 ├── assets/
 │   └── templates/
 │       ├── project.json       # Declarative project manifest template
