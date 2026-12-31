@@ -136,11 +136,12 @@ uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/op
   --out projects/<slug>/output/cut-clean.mp4
 ```
 
-### B. Editorial Opening Cover & Chapter Stamps (`scripts/render_editorial_titles.py`)
+### B. Editorial Opening Cover, Chapter Stamps & A24 3:4 Vertical Poster (`scripts/render_editorial_titles.py`)
 
-Lock picture first, then composite the Frame-0 opening cover (`Palatino` large year + ALL-CAPS smaller title bottom-left + transparent logo bottom-right, solid `0:00–0:03.6` + `0.75s` fade-out) and optional top-left chapter location/date stamps:
+Lock picture first, then composite the Frame-0 opening cover (`Palatino` large year + ALL-CAPS smaller title bottom-left + transparent logo bottom-right, solid `0:00–0:03.6` + `0.75s` fade-out), optional top-left chapter location/date stamps, and an optional **`3:4` (`1200×1600`) A24 Film-Poster Vertical Cover** (matte dark `#0B0B0D` canvas with subtle film grain framing the full uncut `4:3` hero still cleanly with a 1px hairline border — ideal for 3-column vertical feed grids like Douyin/Xiaohongshu/Instagram without cropping the 4:3 composition):
 
 ```bash
+# Video opening cover + chapter stamps + 3:4 A24 vertical poster in one command
 uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/render_editorial_titles.py \
   --video projects/<slug>/output/cut-clean.mp4 \
   --out projects/<slug>/output/cut-titled.mp4 \
@@ -148,7 +149,17 @@ uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/re
   --title "ESCAPE PLAN" \
   --logo projects/<slug>/assets/logo-transparent.png \
   --stamp "8.8:2026.01   CITY A" \
-  --stamp "35.0:2026.06   CITY B"
+  --stamp "35.0:2026.06   CITY B" \
+  --poster-3x4 projects/<slug>/output/cover-3x4-poster.png \
+  --poster-header "CITY A   CITY B   CITY C" \
+  --poster-footer "A 2026 ARCHIVE FILM"
+
+# Standalone 3:4 vertical poster only (no video re-encode)
+uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/render_editorial_titles.py \
+  --poster-only --frame-image projects/<slug>/output/frame0-raw.png \
+  --poster-3x4 projects/<slug>/output/cover-3x4-poster.png \
+  --year "2026" --title "ESCAPE PLAN" --logo projects/<slug>/assets/logo-transparent.png \
+  --poster-header "CITY A   CITY B   CITY C" --poster-duration "02 : 18"
 ```
 
 ### C. Bottom-Left Equal-Scale Serif Bilingual Subtitles (`scripts/optical_post.py subtitle`)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kinetic Noir Archive — Editorial Opening Cover & Top-Left Chapter Stamp Compositor.
+"""Kinetic Noir Archive — Editorial Opening Cover, Chapter Stamps & A24 3:4 Vertical Poster Generator.
 
 Renders:
 1. Frame-0 Opening Screen = Cover (solid 0:00 -> hold_sec, then smooth alpha fade-out):
@@ -7,12 +7,25 @@ Renders:
    - Optional transparent-background brand/model logo at bottom-right
    - Subtle dark bottom-third legibility gradient
 2. Optional top-left serif chapter location/date stamps (0.25s fade-in, 2.0s hold, 0.40s fade-out).
+3. Optional 3:4 A24-style vertical film-poster cover (1200x1600, matte charcoal canvas with subtle
+   film grain, uncut 4:3 cinema still + 1px hairline border, wide-tracked header, bottom-left serif
+   year/title, bottom-right transparent logo, and hairline footer with runtime) — works alongside
+   video compositing OR standalone via --poster-only.
 
-Usage:
+Examples:
+  # Full video titles + 3:4 vertical poster in one pass
   uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/render_editorial_titles.py \
     --video output/cut-clean.mp4 --out output/cut-titled.mp4 \
     --year "2026" --title "ESCAPE PLAN" --logo assets/logo-transparent.png \
-    --stamp "8.8:2026.01   CITY A" --stamp "35.0:2026.06   CITY B"
+    --stamp "8.8:2026.01   CITY A" --stamp "35.0:2026.06   CITY B" \
+    --poster-3x4 output/cover-3x4-poster.png --poster-header "CITY A   CITY B   CITY C" \
+    --poster-footer "A 2026 ARCHIVE FILM" --poster-duration "02 : 18"
+
+  # Standalone 3:4 vertical poster only (from an image or Frame 0 of a video)
+  uv run --with numpy --with pillow python3 styles/kinetic-noir-archive/scripts/render_editorial_titles.py \
+    --poster-only --frame-image output/frame0-raw.png --poster-3x4 output/cover-3x4-poster.png \
+    --year "2026" --title "ESCAPE PLAN" --logo assets/logo-transparent.png \
+    --poster-header "CITY A   CITY B   CITY C" --poster-duration "02 : 18"
 """
 
 from __future__ import annotations
@@ -39,30 +52,129 @@ def _require_imaging():
         raise SystemExit(1)
 
 
-def _probe_wh(video: Path) -> tuple[int, int]:
+def _probe_video_info(video: Path) -> tuple[int, int, float]:
     out = subprocess.check_output(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video)],
+        [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height:format=duration",
+            "-of", "default=noprint_wrappers=1", str(video),
+        ],
         text=True,
-    ).strip()
-    w, h = out.split(",")
-    return int(w), int(h)
+    )
+    kv = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+    return int(kv["width"]), int(kv["height"]), float(kv.get("duration", 0.0))
 
 
-def draw_spaced_text(draw, xy, text: str, font, fill, tracking: int = 8):
+def _fmt_mm_ss(sec: float) -> str:
+    m = int(sec // 60)
+    s = int(round(sec % 60))
+    return f"{m:02d} : {s:02d}"
+
+
+def draw_spaced_text(draw, xy, text: str, font, fill, tracking: int = 8, anchor: str = "la"):
+    widths = [draw.textbbox((0, 0), ch, font=font)[2] for ch in text]
+    total_w = sum(widths) + tracking * max(0, len(text) - 1)
     x, y = xy
-    for ch in text:
+    if anchor.startswith("m"):
+        x -= total_w / 2
+    elif anchor.startswith("r"):
+        x -= total_w
+    for i, ch in enumerate(text):
         draw.text((x, y), ch, font=font, fill=fill)
-        x += draw.textbbox((0, 0), ch, font=font)[2] + tracking
+        x += widths[i] + tracking
+    return total_w
+
+
+def paste_logo(canvas, Image, ImageFilter, logo_path: str, target_w: int, x: int, y: int, anchor: str = "ra", opacity: float = 0.96, with_shadow: bool = True):
+    lg_src = Image.open(logo_path).convert("RGBA")
+    lw = max(40, int(target_w))
+    lh = int(round(lg_src.height * (lw / lg_src.width)))
+    lg = lg_src.resize((lw, lh), Image.Resampling.LANCZOS)
+    if opacity < 1.0:
+        lg.putalpha(lg.split()[3].point(lambda p: int(p * opacity)))
+    px = int(x - lw / 2) if anchor.startswith("m") else (int(x - lw) if anchor.startswith("r") else int(x))
+    py = int(y)
+    if with_shadow:
+        shadow = Image.new("RGBA", lg.size, (0, 0, 0, 0))
+        shadow.putalpha(lg.split()[3].point(lambda p: int(p * 0.58)))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=7))
+        canvas.alpha_composite(shadow, (px, py + 4))
+    canvas.alpha_composite(lg, (px, py))
+
+
+def render_a24_poster_3x4(
+    np, Image, ImageDraw, ImageFont, ImageFilter,
+    base_im, out_path: Path, font_path: str,
+    year: str, title: str, logo: str | None,
+    header: str, footer_left: str, duration_label: str,
+) -> None:
+    """Render an A24/Criterion-style 1200x1600 (3:4) matte dark gallery film poster."""
+    pw, ph = 1200, 1600
+    poster = Image.new("RGBA", (pw, ph), (11, 11, 13, 255))
+    rng = np.random.default_rng(2027)
+    bg_arr = np.asarray(poster, dtype=np.float32)
+    bg_arr[:, :, :3] += rng.normal(0.0, 2.2, (ph, pw, 1))
+    poster = Image.fromarray(np.clip(bg_arr, 0, 255).astype(np.uint8), "RGBA")
+
+    # Frame uncut 4:3 still (1080x810) with gallery margins
+    img_w, img_h = 1080, 810
+    still_ratio = img_w / img_h
+    src_ratio = base_im.width / base_im.height
+    if abs(src_ratio - still_ratio) > 0.02:
+        sc = max(img_w / base_im.width, img_h / base_im.height)
+        rw, rh = int(round(base_im.width * sc)), int(round(base_im.height * sc))
+        tmp_im = base_im.resize((rw, rh), Image.Resampling.LANCZOS)
+        still = tmp_im.crop(((rw - img_w) // 2, (rh - img_h) // 2, (rw + img_w) // 2, (rh + img_h) // 2))
+    else:
+        still = base_im.resize((img_w, img_h), Image.Resampling.LANCZOS)
+
+    ix, iy = (pw - img_w) // 2, 230
+    poster.alpha_composite(still, (ix, iy))
+
+    dp = ImageDraw.Draw(poster)
+    dp.rectangle([ix - 1, iy - 1, ix + img_w, iy + img_h], outline=(255, 255, 255, 28), width=1)
+
+    if header:
+        f_top = ImageFont.truetype(font_path, 28)
+        draw_spaced_text(dp, (pw // 2, 118), header, f_top, (220, 220, 214, 155), tracking=8, anchor="ma")
+
+    if year:
+        fy = ImageFont.truetype(font_path, 148)
+        draw_spaced_text(dp, (ix, 1110), year, fy, (250, 250, 246, 250), tracking=8)
+
+    if title:
+        fs = ImageFont.truetype(font_path, 52)
+        draw_spaced_text(dp, (ix + 4, 1280), title, fs, (230, 230, 224, 225), tracking=11)
+
+    if logo:
+        paste_logo(poster, Image, ImageFilter, logo, target_w=300, x=ix + img_w, y=1280, anchor="ra", opacity=0.95, with_shadow=False)
+
+    dp.line([(ix, 1435), (ix + img_w, 1435)], fill=(255, 255, 255, 36), width=1)
+    f_foot = ImageFont.truetype(font_path, 24)
+    if footer_left:
+        draw_spaced_text(dp, (ix, 1468), footer_left, f_foot, (205, 205, 198, 130), tracking=6)
+    if duration_label:
+        draw_spaced_text(dp, (ix + img_w, 1468), duration_label, f_foot, (205, 205, 198, 130), tracking=5, anchor="ra")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    poster.convert("RGB").save(out_path)
+    print(f"SAVED 3:4 POSTER -> {out_path} ({pw}x{ph})")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Composite Kinetic Noir editorial opening cover and chapter stamps.")
-    parser.add_argument("--video", required=True, help="Input picture-locked video")
-    parser.add_argument("--out", required=True, help="Output titled video")
+    parser = argparse.ArgumentParser(description="Composite Kinetic Noir editorial opening cover, chapter stamps, and 3:4 vertical poster.")
+    parser.add_argument("--video", default=None, help="Input picture-locked video")
+    parser.add_argument("--out", default=None, help="Output titled video (required unless --poster-only)")
+    parser.add_argument("--poster-only", action="store_true", help="Only render the 3:4 vertical poster without re-encoding video")
+    parser.add_argument("--frame-image", default=None, help="Optional still image for --poster-only (defaults to Frame 0 of --video)")
+    parser.add_argument("--poster-3x4", default=None, help="Optional output PNG path for 1200x1600 A24 3:4 vertical poster")
+    parser.add_argument("--poster-header", default="", help="Optional top wide-tracked header on 3:4 poster (e.g. 'CITY A   CITY B   CITY C')")
+    parser.add_argument("--poster-footer", default="ARCHIVE FILM", help="Bottom-left footer text on 3:4 poster")
+    parser.add_argument("--poster-duration", default="", help="Bottom-right runtime label on 3:4 poster (auto-detected from --video if omitted)")
     parser.add_argument("--year", default="", help="Large serif hero line (e.g. '2026')")
     parser.add_argument("--title", default="", help="Smaller ALL-CAPS title underneath (e.g. 'ESCAPE PLAN')")
     parser.add_argument("--logo", default=None, help="Optional transparent PNG logo placed bottom-right")
-    parser.add_argument("--logo-width", type=int, default=330, help="Target logo width in px (default: 330)")
+    parser.add_argument("--logo-width", type=int, default=330, help="Target logo width in px for video cover (default: 330)")
     parser.add_argument("--font", default="/System/Library/Fonts/Palatino.ttc", help="Serif font path")
     parser.add_argument("--cover-hold", type=float, default=3.60, help="Solid hold seconds for opening cover (default: 3.60)")
     parser.add_argument("--cover-fade", type=float, default=0.75, help="Fade-out seconds for opening cover (default: 0.75)")
@@ -72,19 +184,55 @@ def main() -> int:
     parser.add_argument("--crf", type=int, default=17)
     args = parser.parse_args()
 
-    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-        print("Error: ffmpeg and ffprobe must be in PATH.", file=sys.stderr)
-        return 1
-
     np, Image, ImageDraw, ImageFont, ImageFilter = _require_imaging()
-    video_in = Path(args.video).resolve()
-    video_out = Path(args.out).resolve()
-    video_out.parent.mkdir(parents=True, exist_ok=True)
-    w, h = _probe_wh(video_in)
-    scale = h / 1248.0
-
     tmp = Path(tempfile.mkdtemp(prefix="rosie-titles-"))
     try:
+        video_in = Path(args.video).resolve() if args.video else None
+        dur_sec = 0.0
+        w, h = 1664, 1248
+        if video_in is not None:
+            if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+                print("Error: ffmpeg and ffprobe must be in PATH.", file=sys.stderr)
+                return 1
+            w, h, dur_sec = _probe_video_info(video_in)
+
+        # Helper to obtain Frame 0 still when needed for poster or cover preview
+        f0_im = None
+        if args.poster_3x4 or args.cover_preview:
+            if args.frame_image:
+                f0_im = Image.open(args.frame_image).convert("RGBA")
+            elif video_in is not None:
+                f0 = tmp / "f0.png"
+                subprocess.run(["ffmpeg", "-y", "-i", str(video_in), "-vf", "select=eq(n\\,0)", "-vframes", "1", str(f0), "-loglevel", "error"], check=True)
+                f0_im = Image.open(f0).convert("RGBA")
+            else:
+                print("Error: provide --frame-image or --video to render a poster/preview.", file=sys.stderr)
+                return 1
+
+        # Optional 3:4 A24 vertical poster
+        if args.poster_3x4:
+            dur_lbl = args.poster_duration or (_fmt_mm_ss(dur_sec) if dur_sec > 0 else "")
+            render_a24_poster_3x4(
+                np, Image, ImageDraw, ImageFont, ImageFilter,
+                f0_im, Path(args.poster_3x4).resolve(), args.font,
+                args.year, args.title, args.logo,
+                args.poster_header, args.poster_footer, dur_lbl,
+            )
+
+        if args.poster_only:
+            if not args.poster_3x4:
+                print("Error: --poster-only requires --poster-3x4 <out.png>.", file=sys.stderr)
+                return 1
+            return 0
+
+        if video_in is None or not args.out:
+            print("Error: --video and --out are required unless --poster-only is set.", file=sys.stderr)
+            return 1
+
+        video_out = Path(args.out).resolve()
+        video_out.parent.mkdir(parents=True, exist_ok=True)
+        scale = h / 1248.0
+
         # 1. Opening-screen / cover transparent overlay
         ov_arr = np.zeros((h, w, 4), dtype=np.uint8)
         yy = np.linspace(0, 1, h)[:, None]
@@ -105,26 +253,13 @@ def main() -> int:
             draw_spaced_text(d, (x1, y1), args.title, fs, (240, 240, 234, 238), tracking=max(2, int(round(11 * scale))))
 
         if args.logo:
-            lg_src = Image.open(args.logo).convert("RGBA")
-            lw = max(40, int(round(args.logo_width * scale)))
-            lh = int(round(lg_src.height * (lw / lg_src.width)))
-            lg = lg_src.resize((lw, lh), Image.Resampling.LANCZOS)
-            px = w - int(round(88 * scale)) - lw
-            py = int(h * 0.835)
-            shadow = Image.new("RGBA", lg.size, (0, 0, 0, 0))
-            shadow.putalpha(lg.split()[3].point(lambda p: int(p * 0.58)))
-            shadow = shadow.filter(ImageFilter.GaussianBlur(radius=7))
-            cover_ov.alpha_composite(shadow, (px, py + 4))
-            cover_ov.alpha_composite(lg, (px, py))
+            paste_logo(cover_ov, Image, ImageFilter, args.logo, target_w=int(round(args.logo_width * scale)), x=w - int(round(88 * scale)), y=int(h * 0.835), anchor="ra", opacity=0.96, with_shadow=True)
 
         cover_png = tmp / "cover.png"
         cover_ov.save(cover_png)
 
-        if args.cover_preview:
-            f0 = tmp / "f0.png"
-            subprocess.run(["ffmpeg", "-y", "-i", str(video_in), "-vf", "select=eq(n\\,0)", "-vframes", "1", str(f0), "-loglevel", "error"], check=True)
-            base_im = Image.open(f0).convert("RGBA")
-            Image.alpha_composite(base_im, cover_ov).convert("RGB").save(args.cover_preview)
+        if args.cover_preview and f0_im is not None:
+            Image.alpha_composite(f0_im.copy(), cover_ov).convert("RGB").save(args.cover_preview)
 
         # 2. Chapter stamps
         stamp_specs = []

@@ -41,7 +41,7 @@ rosie/
 │   ├── README.md              # Style registry & folder contract
 │   └── kinetic-noir-archive/  # 4:3 dark bleach-bypass micro-montage + serif bilingual style
 │       ├── STYLE.md           # Aesthetic spec, color/cut math & prompt rules
-│       └── scripts/           # optical_engine.py + render_editorial_titles.py
+│       └── scripts/           # optical_engine.py + render_editorial_titles.py (incl. 3:4 A24 poster)
 ├── references/                # On-demand production playbooks
 │   ├── project-layout.md      # Directory contract, project.json schema, naming
 │   ├── pipeline.md            # 6-stage video production pipeline & stage gates

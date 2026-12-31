@@ -6,8 +6,8 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.5.0"
-  updated: "2026-12-31"
+  version: "0.5.1"
+  updated: "2027-01-01"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
   scope: public
@@ -36,7 +36,7 @@ rosie/
 │   ├── README.md              # Style registry & folder contract
 │   └── kinetic-noir-archive/  # 4:3 dark bleach-bypass micro-montage + serif bilingual style
 │       ├── STYLE.md           # Aesthetic spec, color/cut math, prompt rules & anti-patterns
-│       └── scripts/           # optical_engine.py + render_editorial_titles.py
+│       └── scripts/           # optical_engine.py + render_editorial_titles.py (incl. 3:4 A24 poster)
 ├── references/
 │   ├── project-layout.md      # Directory contract, project.json schema, asset naming
 │   ├── pipeline.md            # 6-stage video production workflow & stage gates
