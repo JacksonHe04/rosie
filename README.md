@@ -26,8 +26,8 @@ npx skills add JacksonHe04/rosie --list
 - **Zero lock-in**: Projects are plain Markdown, JSON, shell/Python scripts, and local media files on disk.
 - **No embedded harness loop**: Does not compete with your coding agent's loop, memory, or subagent model. Works identically across Codex, Claude Code, Antigravity, and future harnesses.
 - **Bring any model API**: Use any image, video, TTS, music, SFX, or vision model — via REST/Queue APIs, CLIs, MCP servers, or another installed skill.
-- **Multi-format ready**: Built for **MV**, **animation / IP shorts**, **short drama**, and **promos / visual essays**.
-- **Deterministic assembly**: Binds `mediakit-cli --local` (18 offline, schema-validated editing tools with zero API key) alongside raw `ffmpeg`/`ffprobe` scripts for exact timing, cover frames, stream normalization, audio mixing, and QC strips.
+- **Multi-format & style-package ready**: Built for **MV**, **animation / IP shorts**, **short drama**, and **promos / visual essays**, with self-contained style packages under `styles/<style-id>/` (`STYLE.md` + `scripts/`, starting with [`kinetic-noir-archive`](styles/kinetic-noir-archive/STYLE.md)).
+- **Deterministic assembly & optical post**: Binds `mediakit-cli --local` (18 offline, schema-validated editing tools with zero API key) alongside raw `ffmpeg`/`ffprobe` and Python optical scripts for exact timing, cover frames, alternating split-light boundaries, surgical frame-range patching, and pixel-exact bilingual serif subtitles without NLE agent credit paywalls.
 
 ## Repository Structure
 
@@ -37,19 +37,25 @@ rosie/
 ├── README.md                  # This file
 ├── LICENSE                    # MIT
 ├── .env.example               # Optional provider-agnostic API key placeholders
+├── styles/                    # Self-contained style packages (STYLE.md + scripts/)
+│   ├── README.md              # Style registry & folder contract
+│   └── kinetic-noir-archive/  # 4:3 dark bleach-bypass micro-montage + serif bilingual style
+│       ├── STYLE.md           # Aesthetic spec, color/cut math & prompt rules
+│       └── scripts/           # optical_engine.py + render_editorial_titles.py
 ├── references/                # On-demand production playbooks
 │   ├── project-layout.md      # Directory contract, project.json schema, naming
 │   ├── pipeline.md            # 6-stage video production pipeline & stage gates
 │   ├── formats.md             # Recipes for MV, animation, short drama, promo
 │   ├── model-adapters.md      # Provider-agnostic modality contract & cost gate
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing tools (18 tools)
-│   └── ffmpeg-assembly.md     # Normalization, sync, audio mix, transitions & QC
-├── scripts/                   # Deterministic Python stdlib scripts (no runtime deps)
+│   └── ffmpeg-assembly.md     # Normalization, sync, audio mix, transitions, patch & QC
+├── scripts/                   # Deterministic Python scripts (stdlib + optional uv numpy/pillow)
 │   ├── init_project.py        # Scaffold a new project under projects/<slug>/
 │   ├── probe_assets.py        # Inspect media metadata via ffprobe as JSON
-│   ├── catalog_assets.py      # Index 100+ photos/videos (EXIF/GPS) into 5x5 contact sheets
+│   ├── catalog_assets.py      # Index 100+ photos/videos/Live Photos into 5x5 contact sheets
 │   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
-│   └── analyze_reference_mv.py # Deconstruct a reference MV's cut cadence & grading profile
+│   ├── analyze_reference_mv.py # Deconstruct reference MV cut/strobe cadence & lighting profile
+│   └── optical_post.py        # Local ROI serif bilingual subtitles, logo cutout & surgical patch
 ├── assets/
 │   └── templates/
 │       ├── project.json       # Declarative project manifest template

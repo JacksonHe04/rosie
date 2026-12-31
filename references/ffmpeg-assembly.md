@@ -88,4 +88,31 @@ ffmpeg -y -i output/cut-v1.mp4 \
   -frames:v 1 output/qc-strip.png
 ```
 
-Always check final duration, resolution, fps, and audio presence with `scripts/probe_assets.py output/cut-v1.mp4`.
+## 7. Portrait-to-4:3 Smart Cropping & Frame-Accurate Privacy Trimming
+
+When integrating `9:16` vertical smartphone videos into a `4:3` or `16:9` master, avoid blind center-crops if signage/logos or faces sit in the upper third:
+
+```bash
+# Top-biased crop (starts at 10% height instead of 50% center)
+ffmpeg -y -i vertical.mov \
+  -vf "trim=start=4.15:end=6.68,setpts=(PTS-STARTPTS)/1.11,scale=1664:-2,crop=1664:1248:0:trunc(ih*0.10),fps=25,setsar=1" \
+  -c:v libx264 -crf 16 -pix_fmt yuv420p -an cropped.mp4
+```
+
+Use filter-graph `trim=start=T0:end=T1,setpts=...` (rather than loose pre-input `-ss`) whenever frame-exact boundaries are needed to exclude private frames.
+
+## 8. Surgical Frame-Range Patching & ROI Subtitle Burn-In
+
+After assembling a full master cut, avoid re-rendering the entire timeline for isolated 1–10s fixes:
+
+```bash
+# Frame-accurately swap [85.24s..86.00s] without re-processing unaffected frames
+uv run --with numpy --with pillow python3 scripts/optical_post.py patch \
+  output/master-v1.mp4 output/fix-clip.mp4 output/master-v2.mp4 --start 85.24 --end 86.00
+
+# Burn pixel-exact bottom-left equal-scale serif bilingual subtitles from SRT
+uv run --with numpy --with pillow python3 scripts/optical_post.py subtitle \
+  output/master-v2.mp4 output/subtitles.srt output/final-master.mp4
+```
+
+Always check final duration, resolution, fps, and audio presence with `scripts/probe_assets.py output/final-master.mp4`.

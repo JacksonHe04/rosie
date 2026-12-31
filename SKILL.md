@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.3.0"
+  version: "0.4.0"
   updated: "2026-12-31"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -32,19 +32,25 @@ rosie/
 ├── SKILL.md                   # This agent protocol
 ├── README.md                  # Human guide & npx skills installation
 ├── LICENSE
+├── styles/                    # Self-contained style packages (STYLE.md + style scripts/)
+│   ├── README.md              # Style registry & folder contract
+│   └── kinetic-noir-archive/  # 4:3 dark bleach-bypass micro-montage + serif bilingual style
+│       ├── STYLE.md           # Aesthetic spec, color/cut math, prompt rules & anti-patterns
+│       └── scripts/           # optical_engine.py + render_editorial_titles.py
 ├── references/
 │   ├── project-layout.md      # Directory contract, project.json schema, asset naming
 │   ├── pipeline.md            # 6-stage video production workflow & stage gates
 │   ├── formats.md             # Playbooks for MV, animation, short drama, promo/essay
 │   ├── model-adapters.md      # Provider-agnostic modality interface & upload/queue rules
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing capabilities (18 tools)
-│   └── ffmpeg-assembly.md     # Normalization, sync, transitions, audio mix & QC strips
+│   └── ffmpeg-assembly.md     # Normalization, sync, transitions, audio mix, surgical patch & QC
 ├── scripts/
 │   ├── init_project.py        # Scaffold projects/<slug>/ from templates
 │   ├── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
-│   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos into JSON + 5x5 contact sheets
+│   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos/Live Photos into JSON + 5x5 sheets
 │   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
-│   └── analyze_reference_mv.py # Deconstruct reference MV cut cadence, luma/sat & timeline sheets
+│   ├── analyze_reference_mv.py # Deconstruct reference MV cut/micro-strobe cadence & lighting stats
+│   └── optical_post.py        # Local ROI serif bilingual subtitles, transparent logo extract & surgical frame patch
 └── assets/
     └── templates/
         ├── project.json       # Declarative project manifest template
@@ -76,12 +82,16 @@ Read [references/pipeline.md](references/pipeline.md) for full stage details and
 3. **Identity & Style Anchors**: Create reusable character turnarounds / reference sheets and style frames in `assets/sheets/` before generating scene shots.
 4. **Keyframes**: Generate or normalize scene keyframes into `assets/keyframes/` using anchor sheets for visual consistency. Write one prompt file per shot in `prompts/`.
 5. **Video & Audio Generation**: Generate video clips (`assets/clips/`) and dialogue/SFX/music (`assets/audio/`). Respect the cost confirmation gate before every generation batch. Download remote URLs immediately to local disk.
-6. **FFmpeg Assembly & QC**: Probe every clip with `scripts/probe_assets.py`, normalize streams, assemble to `output/`, extract contact-sheet QC frames for inspection, and iterate on weak shots.
+6. **FFmpeg Assembly, Surgical Patching & Review**: Probe every clip with `scripts/probe_assets.py`, normalize streams, assemble to `output/`, and iterate on weak shots via surgical frame-range patching (`scripts/optical_post.py patch`) instead of full timeline re-renders. Respect user review preference: deliver rendered `.mp4` files directly when the user prefers visual playback over self-extracted QC strips. Lock picture completely before burning final typography/subtitles.
 
-### 3. Inspect media, audio structure, and reference pacing deterministically
+### 3. Attach a Style Preset (Optional)
+
+Browse `styles/README.md` before storyboarding. Each style lives in its own folder (`styles/<style-id>/{STYLE.md, scripts/}`) bundling both the creative playbook and its deterministic post-production scripts. For personal photo-archive MVs or high-velocity dark indie retrospectives, load [styles/kinetic-noir-archive/STYLE.md](styles/kinetic-noir-archive/STYLE.md) and set `project.json -> style.preset = "kinetic-noir-archive"`.
+
+### 4. Inspect media, audio structure, reference pacing, and post-production deterministically
 
 - Probe durations/codecs: `python3 scripts/probe_assets.py projects/<slug>/assets`
-- Catalog 50–200+ mixed photos/videos into numbered `5×5` contact sheets (avoid reading 100 individual files):
+- Catalog 50–200+ mixed photos/videos/Live Photos into numbered `5×5` contact sheets (avoid reading 100 individual files):
   ```bash
   python3 scripts/catalog_assets.py projects/<slug>/assets/source \
     --catalog-out projects/<slug>/design/source-catalog.json \
@@ -91,15 +101,22 @@ Read [references/pipeline.md](references/pipeline.md) for full stage details and
   ```bash
   python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
   ```
-- Deconstruct a reference MV's cut frequency, darkness/saturation, and visual rhythm:
+- Deconstruct a reference MV's cut cadence, 25fps micro-strobe bursts, white flashes, black dips, and darkness/contrast profile:
   ```bash
   python3 scripts/analyze_reference_mv.py reference.mp4 --out-dir projects/<slug>/output/ref-analysis
+  ```
+- Run local optical post-production (transparent logo cutout, pixel-exact bottom-left equal-scale serif bilingual subtitles, surgical frame-range patching — zero NLE agent paywalls):
+  ```bash
+  uv run --with numpy --with pillow python3 scripts/optical_post.py extract-logo logo.png logo-alpha.png
+  uv run --with numpy --with pillow python3 scripts/optical_post.py subtitle master.mp4 subs.srt final.mp4
+  uv run --with numpy --with pillow python3 scripts/optical_post.py patch master.mp4 fix.mp4 out.mp4 --start 85.24 --end 86.00
   ```
 
 ## Reference Map
 
 Load only the reference needed for the current stage:
 
+- Reusable style presets (`Kinetic Noir Archive`, etc.) → [styles/README.md](styles/README.md)
 - Workspace contract & manifest schema → [references/project-layout.md](references/project-layout.md)
 - End-to-end production stages & checklists → [references/pipeline.md](references/pipeline.md)
 - Recipes for MV, Animation, Short Drama, Promo → [references/formats.md](references/formats.md)

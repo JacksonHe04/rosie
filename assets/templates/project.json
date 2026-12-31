@@ -13,6 +13,7 @@
     "subtitles": false
   },
   "style": {
+    "preset": null,
     "visual_direction": "",
     "palette": "",
     "camera_language": "",
