@@ -48,18 +48,62 @@ def main() -> int:
         if m:
             cuts.append({"t": round(float(m.group(2)), 2), "score": round(float(m.group(1)), 1)})
 
-    # 2. 1fps luminance & saturation statistics
+    # 2. Full-rate luminance, contrast span, flash/dip & micro-cut strobe statistics
     proc2 = subprocess.run(
-        ["ffmpeg", "-i", str(video), "-vf", "fps=1,scale=160:-1,signalstats,metadata=print:file=-", "-f", "null", "-"],
+        ["ffmpeg", "-i", str(video), "-vf", "scale=160:120,signalstats,metadata=print:file=-", "-f", "null", "-"],
         capture_output=True,
         text=True,
     )
-    yavgs, satavgs = [], []
+    frames = []
+    cur = {}
     for line in proc2.stdout.splitlines():
-        if "lavfi.signalstats.YAVG=" in line:
-            yavgs.append(float(line.split("=")[1]))
-        elif "lavfi.signalstats.SATAVG=" in line:
-            satavgs.append(float(line.split("=")[1]))
+        line = line.strip()
+        if line.startswith("frame:"):
+            if cur:
+                frames.append(cur)
+            t = 0.0
+            for p in line.split():
+                if p.startswith("pts_time:"):
+                    t = float(p.split(":")[1])
+            cur = {"t": t}
+        elif "=" in line:
+            k, v = line.split("=", 1)
+            if k.startswith("lavfi.signalstats."):
+                try:
+                    cur[k.split(".")[-1]] = float(v)
+                except ValueError:
+                    pass
+    if cur:
+        frames.append(cur)
+
+    yavgs = [f.get("YAVG", 0.0) for f in frames]
+    ylows = [f.get("YLOW", 0.0) for f in frames]
+    yhighs = [f.get("YHIGH", 0.0) for f in frames]
+    satavgs = [f.get("SATAVG", 0.0) for f in frames]
+    ydifs = [f.get("YDIF", 0.0) for f in frames]
+
+    micro_hits = []
+    for i in range(1, len(frames)):
+        prev_w = sorted(ydifs[max(0, i - 4) : i] or [0.0])
+        next_w = sorted(ydifs[i + 1 : min(len(frames), i + 5)] or [0.0])
+        base_d = max(prev_w[len(prev_w) // 2], next_w[len(next_w) // 2], 1.5)
+        if (ydifs[i] > 12.0 and ydifs[i] > 2.2 * base_d) or ydifs[i] > 28.0:
+            micro_hits.append(frames[i]["t"])
+
+    bursts = []
+    bi = 0
+    while bi < len(micro_hits):
+        bj = bi
+        while bj + 1 < len(micro_hits) and micro_hits[bj + 1] - micro_hits[bj] <= 0.65:
+            bj += 1
+        if bj - bi >= 2:
+            bursts.append({"start": round(micro_hits[bi], 2), "end": round(micro_hits[bj], 2), "hits": bj - bi + 1})
+            bi = bj + 1
+        else:
+            bi += 1
+
+    white_flash_frames = [round(f["t"], 2) for f in frames if f.get("YAVG", 0.0) >= 165.0]
+    black_dip_frames = [round(f["t"], 2) for f in frames if f.get("YAVG", 0.0) <= 22.0]
 
     # 3. Timeline contact sheets (6x5 = 30 frames per sheet)
     chunk_sec = 30 * args.sample_interval
@@ -88,15 +132,24 @@ def main() -> int:
         "duration_sec": round(dur, 2),
         "cut_count": len(cuts),
         "avg_shot_sec": round(dur / max(1, len(cuts) + 1), 2),
+        "micro_transition_frames": len(micro_hits),
+        "rapid_strobe_bursts": len(bursts),
         "luma_yavg_mean": round(sum(yavgs) / len(yavgs), 1) if yavgs else None,
+        "luma_ylow_mean": round(sum(ylows) / len(ylows), 1) if ylows else None,
+        "luma_yhigh_mean": round(sum(yhighs) / len(yhighs), 1) if yhighs else None,
+        "contrast_span_mean": round(sum(h - l for h, l in zip(yhighs, ylows)) / len(frames), 1) if frames else None,
+        "pct_dark_under_55": round(100 * sum(y < 55 for y in yavgs) / len(yavgs), 1) if yavgs else None,
         "pct_dark_under_60": round(100 * sum(y < 60 for y in yavgs) / len(yavgs), 1) if yavgs else None,
         "sat_satavg_mean": round(sum(satavgs) / len(satavgs), 1) if satavgs else None,
+        "white_flash_frame_count": len(white_flash_frames),
+        "black_dip_frame_count": len(black_dip_frames),
+        "strobe_bursts": bursts,
         "timeline_sheets": sheets,
         "cuts": cuts,
     }
     report_path = out_dir / "reference-analysis.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({k: v for k, v in report.items() if k != "cuts"}, indent=2, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in report.items() if k not in ("cuts", "strobe_bursts")}, indent=2, ensure_ascii=False))
     return 0
 
 

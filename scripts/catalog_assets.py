@@ -100,9 +100,15 @@ def probe_fallback(path: Path, info: dict) -> None:
             info["duration_sec"] = round(float(dur), 2)
         except ValueError:
             pass
-    ct = data.get("format", {}).get("tags", {}).get("creation_time")
+    tags = data.get("format", {}).get("tags", {})
+    ct = tags.get("creation_time")
     if ct and not info.get("date"):
         info["date"] = ct[:19].replace("T", " ")
+    if info["kind"] == "video" and (
+        str(tags.get("com.apple.quicktime.live-photo.auto", "")).strip() == "1"
+        or "com.apple.quicktime.live-photo.vitality-score" in tags
+    ):
+        info["is_live_photo"] = True
 
 
 def build_thumb(item: dict, dst: Path, tmp: Path) -> None:
@@ -181,9 +187,10 @@ def main() -> int:
             "width": None,
             "height": None,
             "duration_sec": None,
+            "is_live_photo": False,
         }
         info.update(read_macos_mdls(p))
-        if info["width"] is None or (kind == "video" and info["duration_sec"] is None) or not info["date"]:
+        if info["width"] is None or kind == "video" or not info["date"]:
             probe_fallback(p, info)
         if not info["date"]:
             info["date"] = datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
@@ -236,12 +243,18 @@ def main() -> int:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    live_count = sum(1 for x in items if x.get("is_live_photo"))
+    img_count = sum(1 for x in items if x["kind"] == "image")
+    vid_count = sum(1 for x in items if x["kind"] == "video")
     print(
         json.dumps(
             {
                 "total": len(items),
-                "images": sum(1 for x in items if x["kind"] == "image"),
-                "videos": sum(1 for x in items if x["kind"] == "video"),
+                "images": img_count,
+                "live_photos": live_count,
+                "photos_including_live": img_count + live_count,
+                "pure_videos": vid_count - live_count,
+                "videos_total_mov_mp4": vid_count,
                 "catalog": str(catalog_path),
                 "sheets": sheet_paths,
             },
