@@ -55,6 +55,7 @@ rosie/
 │   ├── probe_assets.py        # Inspect media metadata via ffprobe as JSON
 │   ├── catalog_assets.py      # Index 100+ photos/videos/Live Photos into 5x5 contact sheets
 │   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
+│   ├── decrypt_ncm.py         # Zero-dep local NCM -> lossless MP3/FLAC decryptor (+ optional --to-mp3)
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
 │   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project actual/public cost ledger

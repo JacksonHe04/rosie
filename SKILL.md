@@ -1,13 +1,13 @@
 ---
 name: rosie
-description: No-SaaS, no-harness Video Agent Infra (without any embedded harness loop) for producing end-to-end videos with any agent harness (Codex, Claude Code, Antigravity, Cursor, etc.), any multimodal model API, and FFmpeg. Use when planning, scaffolding, scripting, generating assets/keyframes/clips/audio, inspecting media, or assembling videos of any format — MV, animation, IP shorts, short drama, promo, or visual essay. 中文触发：做视频、视频制作、视频工作流、MV、动画短片、短剧、分镜、关键帧、图生视频、文生视频、音画拼接、FFmpeg 剪辑、新建视频项目、rosie。
+description: No-SaaS, no-harness Video Agent Infra (without any embedded harness loop) for producing end-to-end videos with any agent harness (Codex, Claude Code, Antigravity, Cursor, etc.), any multimodal model API, and FFmpeg. Use when planning, scaffolding, scripting, generating assets/keyframes/clips/audio, decrypting local NCM music tracks to MP3/FLAC, inspecting media, or assembling videos of any format — MV, animation, IP shorts, short drama, promo, or visual essay. 中文触发：做视频、视频制作、视频工作流、MV、动画短片、短剧、分镜、关键帧、图生视频、文生视频、音画拼接、FFmpeg 剪辑、NCM转MP3、NCM解密、网易云音频转换、新建视频项目、rosie。
 license: MIT
 compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally binds mediakit-cli (--local) for schema-validated offline editing. Model generation works with any user-configured multimodal API, CLI, MCP server, or local skill.
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.6.0"
-  updated: "2027-01-01"
+  version: "0.7.0"
+  updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
   scope: public
@@ -50,6 +50,7 @@ rosie/
 │   ├── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
 │   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos/Live Photos into JSON + 5x5 sheets
 │   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
+│   ├── decrypt_ncm.py         # Zero-dep local NCM -> lossless MP3/FLAC decryptor (+ optional --to-mp3)
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
 │   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project cost ledger (actual vs public equiv)
@@ -103,6 +104,11 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
 - Extract audio energy & bass drops/pauses for MV timing:
   ```bash
   python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
+  ```
+- Decrypt local NetEase `.ncm` tracks directly into `assets/audio/` (100% offline, zero pip deps, preserves original MP3/FLAC + tags/cover; add `--to-mp3` to transcode lossless FLAC to 320kbps MP3, `--extract-cover` to save cover art, `-r` for folders):
+  ```bash
+  python3 scripts/decrypt_ncm.py track.ncm -o projects/<slug>/assets/audio
+  python3 scripts/decrypt_ncm.py ./ncm-folder -r -o projects/<slug>/assets/audio --to-mp3 --name-from-meta
   ```
 - Ingest reference MVs from Douyin (single URL or batch manifest) into Rosie's gitignored `_satellites/mv/` study archive with lossless DASH muxing (`-c copy` + HEVC `hvc1`), structured `meta.json` / `catalog.json` / `README.md`, and parallel Rosie optical analysis (see [references/reference-ingest.md](references/reference-ingest.md)):
   ```bash
