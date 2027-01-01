@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.5.1"
+  version: "0.6.0"
   updated: "2027-01-01"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -41,6 +41,7 @@ rosie/
 │   ├── project-layout.md      # Directory contract, project.json schema, asset naming
 │   ├── pipeline.md            # 6-stage video production workflow & stage gates
 │   ├── formats.md             # Playbooks for MV, animation, short drama, promo/essay
+│   ├── reference-ingest.md    # Douyin/reference video ingest & local _satellites/ study archives
 │   ├── model-adapters.md      # Provider-agnostic modality interface & upload/queue rules
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing capabilities (18 tools)
 │   └── ffmpeg-assembly.md     # Normalization, sync, transitions, audio mix, surgical patch & QC
@@ -49,7 +50,8 @@ rosie/
 │   ├── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
 │   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos/Live Photos into JSON + 5x5 sheets
 │   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
-│   ├── analyze_reference_mv.py # Deconstruct reference MV cut/micro-strobe cadence & lighting stats
+│   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
+│   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project cost ledger (actual vs public equiv)
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, transparent logo extract & surgical frame patch
 └── assets/
@@ -102,6 +104,11 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
   ```bash
   python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
   ```
+- Ingest reference MVs from Douyin (single URL or batch manifest) into Rosie's gitignored `_satellites/mv/` study archive with lossless DASH muxing (`-c copy` + HEVC `hvc1`), structured `meta.json` / `catalog.json` / `README.md`, and parallel Rosie optical analysis (see [references/reference-ingest.md](references/reference-ingest.md)):
+  ```bash
+  python3 scripts/ingest_reference.py fetch --url "https://www.douyin.com/video/<id>" --slug "01-ref" --archive-dir _satellites/mv --analyze --build-catalog
+  python3 scripts/ingest_reference.py catalog --archive-dir _satellites/mv --analyze --jobs 3
+  ```
 - Deconstruct a reference MV's cut cadence, 25fps micro-strobe bursts, white flashes, black dips, and darkness/contrast profile:
   ```bash
   python3 scripts/analyze_reference_mv.py reference.mp4 --out-dir projects/<slug>/output/ref-analysis
@@ -126,6 +133,7 @@ Load only the reference needed for the current stage:
 - Workspace contract & manifest schema → [references/project-layout.md](references/project-layout.md)
 - End-to-end production stages & checklists → [references/pipeline.md](references/pipeline.md)
 - Recipes for MV, Animation, Short Drama, Promo → [references/formats.md](references/formats.md)
+- Reference video ingest (Douyin lossless DASH + `_satellites/` archives) → [references/reference-ingest.md](references/reference-ingest.md)
 - Calling any image/video/audio model API cleanly → [references/model-adapters.md](references/model-adapters.md)
 - Offline structured editing via `mediakit-cli --local` (18 tools) → [references/mediakit-local.md](references/mediakit-local.md)
 - Raw FFmpeg normalization, assembly, cover frames, audio mix & QC → [references/ffmpeg-assembly.md](references/ffmpeg-assembly.md)

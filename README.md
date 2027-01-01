@@ -46,6 +46,7 @@ rosie/
 │   ├── project-layout.md      # Directory contract, project.json schema, naming
 │   ├── pipeline.md            # 6-stage video production pipeline & stage gates
 │   ├── formats.md             # Recipes for MV, animation, short drama, promo
+│   ├── reference-ingest.md    # Douyin/reference video ingest & local _satellites/ study archives
 │   ├── model-adapters.md      # Provider-agnostic modality contract & cost gate
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing tools (18 tools)
 │   └── ffmpeg-assembly.md     # Normalization, sync, audio mix, transitions, patch & QC
@@ -54,14 +55,16 @@ rosie/
 │   ├── probe_assets.py        # Inspect media metadata via ffprobe as JSON
 │   ├── catalog_assets.py      # Index 100+ photos/videos/Live Photos into 5x5 contact sheets
 │   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
-│   ├── analyze_reference_mv.py # Deconstruct reference MV cut/strobe cadence & lighting profile
+│   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
+│   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project actual/public cost ledger
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, logo cutout & surgical patch
 ├── assets/
 │   └── templates/
 │       ├── project.json       # Declarative project manifest template
 │       └── storyboard.md      # Storyboard & shotlist template
-└── projects/                  # (gitignored) Your local video projects
+├── projects/                  # (gitignored) Your local video projects
+└── _satellites/               # (gitignored) Local reference study archives (e.g. _satellites/mv/)
 ```
 
 ## Quickstart
@@ -105,7 +108,7 @@ Once installed via `npx skills add JacksonHe04/rosie -g`, prompt your agent dire
 
 ## Local Workspace Privacy
 
-By default, `.gitignore` excludes `/projects/`, `/AGENTS.md`, `/.agents/`, `/.claude/`, `.env*` (except `.env.example`), and media binaries (`*.png`, `*.jpg`, `*.mp4`, `*.mp3`, `*.lrc`, etc.). Keep your private project briefs, personal reference photos, and local provider routing in your local workspace while sharing improvements to the core infra cleanly.
+By default, `.gitignore` excludes `/projects/`, `/_satellites/`, `/AGENTS.md`, `/.agents/`, `/.claude/`, `.env*` (except `.env.example`), and media binaries (`*.png`, `*.jpg`, `*.mp4`, `*.mp3`, `*.lrc`, etc.). Keep your private project briefs, personal reference archives (`_satellites/mv/`), personal photos, and local provider routing in your local workspace while sharing improvements to the core infra cleanly.
 
 ## License
 

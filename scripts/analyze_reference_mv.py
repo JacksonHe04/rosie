@@ -36,9 +36,13 @@ def main() -> int:
         ).strip()
     )
 
-    # 1. Cut detection
+    # 1+2. Single-pass hardware-accelerated cut detection (scdet) + full-rate luminance/contrast/strobe stats
     proc = subprocess.run(
-        ["ffmpeg", "-i", str(video), "-vf", f"scale=480:-1,scdet=t={args.scdet_threshold}", "-f", "null", "-"],
+        [
+            "ffmpeg", "-hwaccel", "auto", "-an", "-i", str(video),
+            "-vf", f"scale=320:-2,scdet=t={args.scdet_threshold},scale=160:120,signalstats,metadata=print:file=-",
+            "-f", "null", "-",
+        ],
         capture_output=True,
         text=True,
     )
@@ -48,15 +52,9 @@ def main() -> int:
         if m:
             cuts.append({"t": round(float(m.group(2)), 2), "score": round(float(m.group(1)), 1)})
 
-    # 2. Full-rate luminance, contrast span, flash/dip & micro-cut strobe statistics
-    proc2 = subprocess.run(
-        ["ffmpeg", "-i", str(video), "-vf", "scale=160:120,signalstats,metadata=print:file=-", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-    )
     frames = []
     cur = {}
-    for line in proc2.stdout.splitlines():
+    for line in proc.stdout.splitlines():
         line = line.strip()
         if line.startswith("frame:"):
             if cur:
@@ -105,8 +103,11 @@ def main() -> int:
     white_flash_frames = [round(f["t"], 2) for f in frames if f.get("YAVG", 0.0) >= 165.0]
     black_dip_frames = [round(f["t"], 2) for f in frames if f.get("YAVG", 0.0) <= 22.0]
 
-    # 3. Timeline contact sheets (6x5 = 30 frames per sheet)
-    chunk_sec = 30 * args.sample_interval
+    # 3. Timeline contact sheets (6x5 = 30 frames per sheet; cap sheets at 8 for long videos)
+    eff_interval = args.sample_interval
+    if dur / (30 * eff_interval) > 8:
+        eff_interval = round(dur / (30 * 8), 2)
+    chunk_sec = 30 * eff_interval
     sheets = []
     n_sheets = max(1, math.ceil(dur / chunk_sec))
     for i in range(n_sheets):
@@ -115,9 +116,9 @@ def main() -> int:
         sheet_out = out_dir / f"timeline-{i + 1:02d}.jpg"
         subprocess.run(
             [
-                "ffmpeg", "-y", "-ss", f"{st:.2f}", "-t", f"{seg:.2f}", "-i", str(video),
+                "ffmpeg", "-y", "-hwaccel", "auto", "-an", "-ss", f"{st:.2f}", "-t", f"{seg:.2f}", "-i", str(video),
                 "-vf", (
-                    f"fps=1/{args.sample_interval},scale=320:-2,"
+                    f"fps=1/{eff_interval},scale=320:-2,"
                     f"drawtext=text='%{{pts\\:hms\\:{st:.0f}}}':x=6:y=6:fontsize=16:fontcolor=yellow:box=1:boxcolor=black@0.7,"
                     "tile=6x5:padding=3:color=#050505"
                 ),
