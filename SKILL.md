@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.9.0"
+  version: "0.9.1"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -24,6 +24,7 @@ Rosie is a **no-SaaS, no-harness** video production infrastructure. It contains 
 3. **Provider-agnostic model calls**: Call whatever multimodal API, CLI, MCP server, or local model skill is available in the current environment (image gen/edit, video T2V/I2V/F2V/R2V, TTS/voice, music, SFX, vision QC). Never hardcode a single vendor into project structure.
 4. **Mandatory cost confirmation gate**: Before executing any paid or batch generation request (image, video, audio), present the exact shot IDs, modality, chosen model/provider, count, and estimated scope, and obtain explicit user confirmation.
 5. **Deterministic post-production**: Prefer `mediakit-cli --local` (18 schema-validated offline tools over local FFmpeg) for standard edits (trim, concat, mix, mux, fade, speed, volume, overlay, subtitle burn-in, greenscreen keying), and drop down to raw FFmpeg + Python scripts for custom/low-level control (cover frames, `attached_pic`, `loudnorm`, QC contact sheets).
+6. **Dynamic model–tool frontier, judged by human taste**: Never treat the split between end-to-end video model generation and deterministic local tools (FFmpeg/Python) as fixed dogma. Both video models and agent models evolve rapidly, so continuously re-test the boundary on real outputs and optimize for **quality × production efficiency**. The ultimate north star is human audience judgment (*"as a real viewer, would I hit Like on this video?"*); capture the director's granular aesthetic, rhythmic, and craft feedback back into Rosie during async model wait windows so the system evolves continuously.
 
 ## Skill Layout
 
