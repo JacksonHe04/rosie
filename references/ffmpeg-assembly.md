@@ -140,3 +140,18 @@ uv run --with numpy python3 scripts/mix_foley.py \
 1. **Chunk into `10–20s` scene-aligned segments concurrently** rather than feeding a 2-minute video in one pass — parallel chunks run faster and produce far tighter visual-to-Foley synchronization.
 2. **Use square-bracket SFX-only formatting** (`[Scene ambience and physical sound effects only... No dialogue, no speech, no singing, no music]`).
 3. **Physically strip the speech stem via stem separation**: Joint speech+SFX models still tend to hallucinate faint mumbling whenever a singer's lips move on screen. Run each generated chunk through stem separation (`operation: "stem"`) and discard `speaker` and `bgm` stems, retaining **exclusively the `sfx` stem** before concatenating and feeding into `scripts/mix_foley.py`.
+
+## 10. Cutaway-Bridge Seam Repair & Still-to-Micro-Motion Prop Inserts
+
+Two deterministic editing patterns that consistently beat repeated diffusion retries when polishing a locked cut:
+
+1. **Cutaway-Bridge Seam Repair (Eliminating Continuation Jump-Cut Jitter)**:
+   - When a reference-video continuation (`--ref-video`) faithfully preserves the exact architecture/prop across a clip boundary (e.g., the same doorway or room) but has a slight micro-shift at the seam — while prompting a fresh camera angle causes the video model to invent a completely different door/room — **keep the matching continuation clip and insert a `0.5–0.9s` thematic cutaway bridge** (e.g., a sunlit curtain in breeze, a hand detail, or an atmospheric motif already approved elsewhere in the timeline) right across the seam.
+   - The brief cutaway resets human spatial eye-memory so cutting back to the continuation reads as intentional rhythmic montage with **zero perceived jitter** and 100% architectural continuity.
+
+2. **Still-to-Micro-Motion Live-Action Prop Insert (Bypassing Video-Model Object Priors)**:
+   - Video diffusion models carry strong structural priors on common consumer hardware (e.g., hallucinating a punch-hole/waterdrop front camera on a notchless smartphone, or warping brand marks/dials) that persist even with reference images or negative phrasing.
+   - For isolated `1.5–2.5s` object inserts, generate a single spotless 2K still with a high-fidelity image model, verify pixels with `read_file`, and synthesize the live-action insert deterministically in a project script (`projects/<slug>/scripts/`):
+     - Overscan slightly (e.g., `1980×1114` for `1920×1080`) and apply gentle organic handheld sinusoidal drift (`±6–10px`),
+     - Apply localized smoothstep brightness/color masks if the object changes state (e.g., a phone screen dimming to sleep or an indicator light fading),
+     - Add subtle live per-frame luminance film grain (`σ ≈ 2.0–2.5`) so the still breathes identically to adjacent video clips with zero pixel drift.
