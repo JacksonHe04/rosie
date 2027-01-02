@@ -116,3 +116,18 @@ uv run --with numpy --with pillow python3 scripts/optical_post.py subtitle \
 ```
 
 Always check final duration, resolution, fps, and audio presence with `scripts/probe_assets.py output/final-master.mp4`.
+
+## 9. Video-to-Audio (V2A) Foley Layering Beneath Master BGM
+
+When a Video-to-Audio model (e.g., Seed Audio 1.5) generates tactile Foley SFX (zippers, footsteps, latches, breeze, room tone) from a muted locked MV cut, raw Foley tracks typically average `-28` to `-30 dB` while mastered music tracks sit around `-12` to `-14 dB`. Blindly attenuating raw Foley buries it completely, whereas normalizing it to `-14 LUFS` makes it fight the vocals.
+
+**Empirically calibrated cinema sweet spot (`-19 LUFS` Foley beneath hot master BGM):**
+
+```bash
+ffmpeg -y -i locked_silent.mp4 -i master_bgm.mp3 -i v2a_foley.wav \
+  -filter_complex "[1:a]volume=0.96[bgm];[2:a]highpass=f=65,loudnorm=I=-19:TP=-2.0:LRA=11[sfx];[bgm][sfx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]" \
+  -map 0:v:0 -map "[aout]" -c:v copy -c:a aac -b:a 320k -shortest -movflags +faststart \
+  output/final_with_foley.mp4
+```
+
+Tune `I=-19` up/down by `±2 LUFS` depending on how sparse or dense the music arrangement is (quieter intros tolerate `-18 LUFS`; dense 808 choruses sit cleanly at `-20` to `-21 LUFS`).
