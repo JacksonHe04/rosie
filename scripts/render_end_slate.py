@@ -119,7 +119,11 @@ def main() -> int:
     p.add_argument("--duration", type=float, default=3.14, help="MP4 duration in seconds (default: 3.14)")
     p.add_argument("--fps", type=int, default=25)
     p.add_argument("--fade-in", type=float, default=0.85)
-    p.add_argument("--fade-out", type=float, default=0.45)
+    p.add_argument("--fade-out", type=float, default=0.45, help="Fade-out seconds for standalone MP4 (0 to hold steady to last frame)")
+    p.add_argument("--overlay-video", default="", help="Optional background video MP4 to darken while staggering the 3 title rows in before pure black (holds full brightness to final frame)")
+    p.add_argument("--darken-start", type=float, default=0.0, help="Seconds into --overlay-video when background begins darkening to black")
+    p.add_argument("--darken-dur", type=float, default=2.6, help="Seconds for background video to fade smoothly to pure black")
+    p.add_argument("--hold-black", type=float, default=3.14, help="Extra seconds of pure black holding all 3 rows steady after --overlay-video ends")
     args = p.parse_args()
 
     W, H = args.width, args.height
@@ -202,13 +206,18 @@ def main() -> int:
         target_wm_h = max(16, int(round(args.tech_height * sy * 0.92)))
         w_img = render_wordmark_rgba(args.brand_wordmark, target_wm_h)
 
-    if args.layout == "row":
-        # Balanced cinema title + single-row lockup: [brand icon + brand wordmark] | [tech logo]
-        draw_tracked_centered(draw, W, args.title, int(round(270 * sy)), f_title, (244, 244, 240, 255), tracking=3.2)
-        if args.subtitle:
-            draw_tracked_centered(draw, W, args.subtitle, int(round(362 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
+    # Build 3 separate RGBA layers so we can composite both static PNG AND staggered 3-row fade-in over darkening video!
+    layer1 = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # Row 1: main title
+    layer2 = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # Row 2: subtitle + horizontal hairline
+    layer3 = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # Row 3: brand icon + wordmark | tech logo
+    d1, d2, d3 = ImageDraw.Draw(layer1), ImageDraw.Draw(layer2), ImageDraw.Draw(layer3)
 
-        draw.line([(W // 2 - 280, int(round(448 * sy))), (W // 2 + 280, int(round(448 * sy)))], fill=(48, 50, 56, 255), width=1)
+    if args.layout == "row":
+        draw_tracked_centered(d1, W, args.title, int(round(270 * sy)), f_title, (244, 244, 240, 255), tracking=3.2)
+        if args.subtitle:
+            draw_tracked_centered(d2, W, args.subtitle, int(round(362 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
+
+        d2.line([(W // 2 - 280, int(round(448 * sy))), (W // 2 + 280, int(round(448 * sy)))], fill=(48, 50, 56, 255), width=1)
 
         row_cy = int(round(625 * sy))
         icon_wm_gap = int(round(30 * sy)) if (b_img and w_img) else 0
@@ -219,49 +228,107 @@ def main() -> int:
         x = (W - total_w) // 2
 
         if b_img:
-            img.alpha_composite(b_img, (x, row_cy - b_img.height // 2))
+            layer3.alpha_composite(b_img, (x, row_cy - b_img.height // 2))
             x += b_img.width + icon_wm_gap
         if w_img:
-            img.alpha_composite(w_img, (x, row_cy - w_img.height // 2))
+            layer3.alpha_composite(w_img, (x, row_cy - w_img.height // 2))
             x += w_img.width
 
         if left_w and right_w:
             div_x = x + gap // 2
             div_h = int(round(34 * sy))
-            draw.line([(div_x, row_cy - div_h), (div_x, row_cy + div_h)], fill=(60, 62, 68, 255), width=1)
+            d3.line([(div_x, row_cy - div_h), (div_x, row_cy + div_h)], fill=(60, 62, 68, 255), width=1)
             x += gap
 
         if t_img:
-            img.alpha_composite(t_img, (x, row_cy - t_img.height // 2))
+            layer3.alpha_composite(t_img, (x, row_cy - t_img.height // 2))
     else:
-        draw_tracked_centered(draw, W, args.title, int(round(138 * sy)), f_title, (244, 244, 240, 255), tracking=3.0)
+        draw_tracked_centered(d1, W, args.title, int(round(138 * sy)), f_title, (244, 244, 240, 255), tracking=3.0)
         if args.subtitle:
-            draw_tracked_centered(draw, W, args.subtitle, int(round(224 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
+            draw_tracked_centered(d2, W, args.subtitle, int(round(224 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
 
-        draw.line([(W // 2 - 220, int(round(288 * sy))), (W // 2 + 220, int(round(288 * sy)))], fill=(48, 50, 56, 255), width=1)
+        d2.line([(W // 2 - 220, int(round(288 * sy))), (W // 2 + 220, int(round(288 * sy)))], fill=(48, 50, 56, 255), width=1)
 
         if b_img:
             by = int(round(346 * sy)) + max(0, (args.brand_size - b_img.height) // 2)
-            img.alpha_composite(b_img, ((W - b_img.width) // 2, by))
+            layer3.alpha_composite(b_img, ((W - b_img.width) // 2, by))
 
         if t_img:
-            draw.line([(W // 2 - 120, int(round(746 * sy))), (W // 2 + 120, int(round(746 * sy)))], fill=(44, 46, 52, 255), width=1)
-            img.alpha_composite(t_img, ((W - t_img.width) // 2, int(round(808 * sy))))
+            d3.line([(W // 2 - 120, int(round(746 * sy))), (W // 2 + 120, int(round(746 * sy)))], fill=(44, 46, 52, 255), width=1)
+            layer3.alpha_composite(t_img, ((W - t_img.width) // 2, int(round(808 * sy))))
+
+    for lyr in (layer1, layer2, layer3):
+        img.alpha_composite(lyr)
 
     out_png = Path(args.out_png).resolve()
     out_png.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out_png, quality=98)
     print(f"Saved end-slate PNG ({W}x{H}): {out_png}")
 
-    if args.out_mp4:
+    if args.overlay_video and args.out_mp4:
+        # Staggered 3-row reveal while background video darkens smoothly to black, then holds all 3 rows at 100% to final frame!
+        ov_src = Path(args.overlay_video).resolve()
         out_mp4 = Path(args.out_mp4).resolve()
         out_mp4.parent.mkdir(parents=True, exist_ok=True)
-        fo_st = max(0.0, args.duration - args.fade_out)
+        vid_dur = float(
+            subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(ov_src)],
+                text=True,
+            ).strip()
+        )
+        total_dur = vid_dur + max(0.0, args.hold_black)
+        p_l1 = out_png.with_name(out_png.stem + "_layer1.png")
+        p_l2 = out_png.with_name(out_png.stem + "_layer2.png")
+        p_l3 = out_png.with_name(out_png.stem + "_layer3.png")
+        layer1.save(p_l1)
+        layer2.save(p_l2)
+        layer3.save(p_l3)
+
+        # Stagger Row 1 -> Row 2 -> Row 3 across the darken window so ALL 3 rows are 100% visible by the instant background hits pure black!
+        d_st = args.darken_start
+        d_dur = max(0.6, args.darken_dur)
+        r1_st, r1_d = d_st + d_dur * 0.08, d_dur * 0.34
+        r2_st, r2_d = d_st + d_dur * 0.36, d_dur * 0.34
+        r3_st, r3_d = d_st + d_dur * 0.64, d_dur * 0.34
+
+        fc = (
+            f"[0:v]fps={args.fps},scale={W}:{H}:flags=lanczos,setsar=1,"
+            f"tpad=stop_mode=add:stop_duration={max(0.0, args.hold_black):.3f}:color=black,"
+            f"fade=t=out:st={d_st:.3f}:d={d_dur:.3f}:color=black[bg];"
+            f"[1:v]format=rgba,fade=t=in:st={r1_st:.3f}:d={r1_d:.3f}:alpha=1[l1];"
+            f"[2:v]format=rgba,fade=t=in:st={r2_st:.3f}:d={r2_d:.3f}:alpha=1[l2];"
+            f"[3:v]format=rgba,fade=t=in:st={r3_st:.3f}:d={r3_d:.3f}:alpha=1[l3];"
+            f"[bg][l1]overlay=0:0:shortest=1[v1];"
+            f"[v1][l2]overlay=0:0:shortest=1[v2];"
+            f"[v2][l3]overlay=0:0:shortest=1,format=yuv420p[vout]"
+        )
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(ov_src),
+                "-loop", "1", "-t", f"{total_dur:.3f}", "-i", str(p_l1),
+                "-loop", "1", "-t", f"{total_dur:.3f}", "-i", str(p_l2),
+                "-loop", "1", "-t", f"{total_dur:.3f}", "-i", str(p_l3),
+                "-filter_complex", fc,
+                "-map", "[vout]", "-t", f"{total_dur:.3f}",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
+                str(out_mp4),
+            ],
+            check=True,
+        )
+        print(f"Saved staggered overlay end-slate MP4 ({total_dur:.2f}s, holds 100% to final frame): {out_mp4}")
+    elif args.out_mp4:
+        out_mp4 = Path(args.out_mp4).resolve()
+        out_mp4.parent.mkdir(parents=True, exist_ok=True)
+        vf = f"fps={args.fps},format=yuv420p,fade=t=in:st=0:d={args.fade_in:.3f}"
+        if args.fade_out > 0:
+            fo_st = max(0.0, args.duration - args.fade_out)
+            vf += f",fade=t=out:st={fo_st:.3f}:d={args.fade_out:.3f}"
         subprocess.run(
             [
                 "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
                 "-loop", "1", "-i", str(out_png), "-t", f"{args.duration:.3f}",
-                "-vf", f"fps={args.fps},format=yuv420p,fade=t=in:st=0:d={args.fade_in:.3f},fade=t=out:st={fo_st:.3f}:d={args.fade_out:.3f}",
+                "-vf", vf,
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
                 str(out_mp4),
             ],
