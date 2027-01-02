@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.9.3"
+  version: "0.9.4"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
