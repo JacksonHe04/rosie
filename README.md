@@ -61,6 +61,7 @@ rosie/
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
 │   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project actual/public cost ledger
+│   ├── mix_foley.py           # Music-adaptive envelope-following V2A Foley mixer beneath master BGM
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, logo cutout & surgical patch
 ├── assets/
 │   └── templates/

@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.9.5"
+  version: "0.10.0"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -57,6 +57,7 @@ rosie/
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
 │   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project cost ledger (actual vs public equiv)
+│   ├── mix_foley.py           # Music-adaptive envelope-following V2A Foley mixer beneath master BGM
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, transparent logo extract & surgical frame patch
 └── assets/
     └── templates/
@@ -132,6 +133,10 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
   ```bash
   python3 scripts/track_cost.py estimate --video-sec 120 --video-rate 0.08 --images 4 --image-rate 0.11
   python3 scripts/track_cost.py summary projects/<slug>/design/cost-ledger.json --sync-project projects/<slug>/project.json --markdown
+  ```
+- Mix V2A Foley SFX adaptively beneath a master BGM track (automatically ducks Foley peaks during quiet/lo-fi vocal breaks without burying footsteps or zippers):
+  ```bash
+  uv run --with numpy python3 scripts/mix_foley.py --video output/locked.mp4 --bgm assets/audio/bgm.mp3 --foley assets/audio/foley.wav --out output/final-foley.mp4 --report
   ```
 - Run local optical post-production (transparent logo cutout, pixel-exact bottom-left equal-scale serif bilingual subtitles, surgical frame-range patching — zero NLE agent paywalls):
   ```bash

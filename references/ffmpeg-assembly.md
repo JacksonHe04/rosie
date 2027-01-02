@@ -119,15 +119,19 @@ Always check final duration, resolution, fps, and audio presence with `scripts/p
 
 ## 9. Video-to-Audio (V2A) Foley Layering Beneath Master BGM
 
-When a Video-to-Audio model (e.g., Seed Audio 1.5) generates tactile Foley SFX (zippers, footsteps, latches, breeze, room tone) from a muted locked MV cut, raw Foley tracks typically average `-28` to `-30 dB` while mastered music tracks sit around `-12` to `-14 dB`. Blindly attenuating raw Foley buries it completely, whereas normalizing it to `-14 LUFS` makes it fight the vocals.
+When a Video-to-Audio model (e.g., Seed Audio 1.5) generates tactile Foley SFX (zippers, footsteps, latches, breeze, room tone) from a muted locked MV cut, **avoid static gain or fixed `loudnorm`**: raw Foley tracks typically average `-28` to `-30 dB` while mastered music tracks sit around `-12` to `-14 dB`, AND quiet/lo-fi vocal breaks drop `-8` to `-12 dB` right where a loud Foley spike (like a closing door) can swallow the music completely.
 
-**Empirically calibrated cinema sweet spot (`-19 LUFS` Foley beneath hot master BGM):**
+**Universal solution — Music-Adaptive Envelope-Following Foley Mixer (`scripts/mix_foley.py`):**
+
+Tracks the `250ms` sliding RMS envelope of the master BGM (`E_bgm(t)`) and enforces a dynamic ceiling (`--margin-db 7.5`, `30ms` fast attack / `300ms` musical release, `65Hz` Foley high-pass, capped baseline boost) so subtle footsteps/zippers stay crisp during loud sections while sudden Foley spikes automatically duck whenever the music drops quiet:
 
 ```bash
-ffmpeg -y -i locked_silent.mp4 -i master_bgm.mp3 -i v2a_foley.wav \
-  -filter_complex "[1:a]volume=0.96[bgm];[2:a]highpass=f=65,loudnorm=I=-19:TP=-2.0:LRA=11[sfx];[bgm][sfx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]" \
-  -map 0:v:0 -map "[aout]" -c:v copy -c:a aac -b:a 320k -shortest -movflags +faststart \
-  output/final_with_foley.mp4
+uv run --with numpy python3 scripts/mix_foley.py \
+  --video output/locked-cut.mp4 \
+  --bgm assets/audio/bgm.mp3 \
+  --foley assets/audio/foley/v2a-foley.wav \
+  --out output/final-with-foley.mp4 \
+  --margin-db 7.5 --report
 ```
 
-Tune `I=-19` up/down by `±2 LUFS` depending on how sparse or dense the music arrangement is (quieter intros tolerate `-18 LUFS`; dense 808 choruses sit cleanly at `-20` to `-21 LUFS`).
+*(For long locked cuts fed to upload-capped APIs like 32 MB gateways, transcode a lightweight `720p -an -crf 28` silent visual proxy for V2A Foley generation, then mux the resulting WAV onto the untouched `1080p` master via `scripts/mix_foley.py`.)*
