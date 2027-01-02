@@ -29,6 +29,7 @@ PROJECT_DIRS = [
     "design",
     "prompts",
     "requests",
+    "scripts",
     "assets/source",
     "assets/sheets",
     "assets/keyframes",

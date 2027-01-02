@@ -98,11 +98,13 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Render a cinema-grade editorial end-slate PNG (+ optional fade MP4).")
     p.add_argument("--title", required=True, help="Main title line (e.g. 'Artist — Track Title')")
     p.add_argument("--subtitle", default="", help="Secondary credit line (smallcaps serif)")
-    p.add_argument("--brand-logo", default="", help="Optional centered studio/brand logo PNG")
-    p.add_argument("--brand-size", type=int, default=330, help="Brand logo max height/width px (default: 330)")
-    p.add_argument("--tech-logo", default="", help="Optional standalone bottom partner/model transparent PNG logo")
-    p.add_argument("--tech-height", type=int, default=42, help="Bottom partner/model logo height px (default: 42)")
-    p.add_argument("--tech-opacity", type=float, default=0.90, help="Bottom logo opacity 0..1 (default: 0.90)")
+    p.add_argument("--brand-logo", default="", help="Optional studio/brand logo PNG")
+    p.add_argument("--brand-size", type=int, default=180, help="Brand logo max height/width px (default: 180)")
+    p.add_argument("--tech-logo", default="", help="Optional standalone partner/model transparent PNG logo")
+    p.add_argument("--tech-height", type=int, default=44, help="Partner/model logo height px (default: 44)")
+    p.add_argument("--tech-opacity", type=float, default=0.90, help="Partner/model logo opacity 0..1 (default: 0.90)")
+    p.add_argument("--layout", choices=["row", "stacked"], default="row", help="Logo lockup layout: side-by-side row (default) or vertical stacked")
+    p.add_argument("--row-gap", type=int, default=96, help="Horizontal gap between brand and tech logos in row layout (default: 96)")
     p.add_argument("--title-size", type=int, default=58, help="Main title font size px (default: 58)")
     p.add_argument("--subtitle-size", type=int, default=25, help="Subtitle font size px (default: 25)")
     p.add_argument("--title-font", default=None, help="Explicit TrueType/OpenType font path for title")
@@ -128,35 +130,66 @@ def main() -> int:
 
     # Vertical layout calibrated for 1920x1080 (scales proportionally for other heights)
     sy = H / 1080.0
-    draw_tracked_centered(draw, W, args.title, int(round(138 * sy)), f_title, (244, 244, 240, 255), tracking=3.0)
-    if args.subtitle:
-        draw_tracked_centered(draw, W, args.subtitle, int(round(224 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
 
-    draw.line([(W // 2 - 220, int(round(288 * sy))), (W // 2 + 220, int(round(288 * sy)))], fill=(48, 50, 56, 255), width=1)
-
+    b_img = None
     if args.brand_logo:
         bp = Path(args.brand_logo)
         if not bp.exists():
             sys.exit(f"Brand logo not found: {bp}")
-        b_img = Image.open(bp).convert("RGBA")
-        scale = min(args.brand_size / b_img.width, args.brand_size / b_img.height)
-        bw, bh = max(1, int(round(b_img.width * scale))), max(1, int(round(b_img.height * scale)))
-        b_img = b_img.resize((bw, bh), Image.Resampling.LANCZOS)
-        by = int(round(346 * sy)) + max(0, (args.brand_size - bh) // 2)
-        img.alpha_composite(b_img, ((W - bw) // 2, by))
+        raw_b = Image.open(bp).convert("RGBA")
+        scale = min(args.brand_size / raw_b.width, args.brand_size / raw_b.height)
+        bw, bh = max(1, int(round(raw_b.width * scale))), max(1, int(round(raw_b.height * scale)))
+        b_img = raw_b.resize((bw, bh), Image.Resampling.LANCZOS)
 
+    t_img = None
     if args.tech_logo:
         tp = Path(args.tech_logo)
         if not tp.exists():
             sys.exit(f"Tech logo not found: {tp}")
-        t_img = trim_logo_artifacts(Image.open(tp).convert("RGBA"), np)
+        raw_t = trim_logo_artifacts(Image.open(tp).convert("RGBA"), np)
         th = max(1, int(round(args.tech_height * sy)))
-        tw = max(1, int(round(t_img.width * (th / t_img.height))))
-        t_img = t_img.resize((tw, th), Image.Resampling.LANCZOS)
-        r, g, b, a = t_img.split()
+        tw = max(1, int(round(raw_t.width * (th / raw_t.height))))
+        raw_t = raw_t.resize((tw, th), Image.Resampling.LANCZOS)
+        r, g, b, a = raw_t.split()
         t_img = Image.merge("RGBA", (r, g, b, a.point(lambda v: int(v * args.tech_opacity))))
-        draw.line([(W // 2 - 120, int(round(746 * sy))), (W // 2 + 120, int(round(746 * sy)))], fill=(44, 46, 52, 255), width=1)
-        img.alpha_composite(t_img, ((W - tw) // 2, int(round(808 * sy))))
+
+    if args.layout == "row":
+        # Balanced cinema title + single-row side-by-side logo lockup (brand left | vertical tick | tech right)
+        draw_tracked_centered(draw, W, args.title, int(round(270 * sy)), f_title, (244, 244, 240, 255), tracking=3.2)
+        if args.subtitle:
+            draw_tracked_centered(draw, W, args.subtitle, int(round(362 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
+
+        draw.line([(W // 2 - 260, int(round(446 * sy))), (W // 2 + 260, int(round(446 * sy)))], fill=(48, 50, 56, 255), width=1)
+
+        row_cy = int(round(635 * sy))
+        if b_img and t_img:
+            gap = int(round(args.row_gap * sy))
+            total_w = b_img.width + gap + t_img.width
+            left_x = (W - total_w) // 2
+            img.alpha_composite(b_img, (left_x, row_cy - b_img.height // 2))
+            # Subtle vertical hairline centered between brand emblem and tech logo
+            div_x = left_x + b_img.width + gap // 2
+            div_h = int(round(42 * sy))
+            draw.line([(div_x, row_cy - div_h), (div_x, row_cy + div_h)], fill=(54, 56, 62, 255), width=1)
+            img.alpha_composite(t_img, (left_x + b_img.width + gap, row_cy - t_img.height // 2))
+        elif b_img:
+            img.alpha_composite(b_img, ((W - b_img.width) // 2, row_cy - b_img.height // 2))
+        elif t_img:
+            img.alpha_composite(t_img, ((W - t_img.width) // 2, row_cy - t_img.height // 2))
+    else:
+        draw_tracked_centered(draw, W, args.title, int(round(138 * sy)), f_title, (244, 244, 240, 255), tracking=3.0)
+        if args.subtitle:
+            draw_tracked_centered(draw, W, args.subtitle, int(round(224 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
+
+        draw.line([(W // 2 - 220, int(round(288 * sy))), (W // 2 + 220, int(round(288 * sy)))], fill=(48, 50, 56, 255), width=1)
+
+        if b_img:
+            by = int(round(346 * sy)) + max(0, (args.brand_size - b_img.height) // 2)
+            img.alpha_composite(b_img, ((W - b_img.width) // 2, by))
+
+        if t_img:
+            draw.line([(W // 2 - 120, int(round(746 * sy))), (W // 2 + 120, int(round(746 * sy)))], fill=(44, 46, 52, 255), width=1)
+            img.alpha_composite(t_img, ((W - t_img.width) // 2, int(round(808 * sy))))
 
     out_png = Path(args.out_png).resolve()
     out_png.parent.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,8 @@ projects/<slug>/
 │   ├── sheet-<id>.md
 │   ├── S01-keyframe.md
 │   └── S01-video.md
-├── requests/             # Optional reproducible shell/Python request scripts
+├── requests/             # API/model generation request scripts calling `prompts/*.md`
+├── scripts/              # Project-specific local assembly, end-slate, grade, and preview scripts
 ├── assets/
 │   ├── source/           # Raw user-provided photos, clips, lyrics, brand files
 │   ├── sheets/           # Character turnarounds, prop/location reference sheets

@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.11.0"
+  version: "0.11.1"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -19,7 +19,10 @@ Rosie is a **no-SaaS, no-harness** video production infrastructure. It contains 
 
 ## Core Principles
 
-1. **Filesystem is state (no ephemeral inline code)**: Every project lives in a self-contained directory (`projects/<slug>/`) with declarative state (`project.json`), human-readable plans (`design/`), reproducible prompts (`prompts/`), executable request/render scripts (`requests/`), local media (`assets/`), and final renders (`output/`). **Never run non-trivial generation, title-card rendering, logo cleanup, or assembly logic as disposable inline `python3 - <<'PY'` shell heredocs** — save general tools into Rosie `scripts/` and project-specific runners into `projects/<slug>/requests/` before executing so every visual recipe stays permanently reproducible.
+1. **Filesystem is state (no ephemeral inline code; strict 3-tier script split)**: Every project lives in a self-contained directory (`projects/<slug>/`) with declarative state (`project.json`), human-readable plans (`design/`), reproducible prompts (`prompts/`), API generation callers (`requests/`), project-specific local assembly/render/post scripts (`scripts/`), local media (`assets/`), and final renders (`output/`). **Never run non-trivial generation, title-card rendering, logo cleanup, or assembly logic as disposable inline `python3 - <<'PY'` shell heredocs** — keep the 3 script tiers cleanly separated:
+   - Rosie repo root `scripts/` → cross-project reusable deterministic tools;
+   - `projects/<slug>/requests/` → model/API request callers invoking `prompts/*.md`;
+   - `projects/<slug>/scripts/` → project-specific local rendering, stitching, grading, and preview scripts.
 2. **No harness loop inside Rosie**: Never spin up a nested agent loop or autonomous batch runner. Execute one stage at a time inside the host harness, inspect outputs, and advance state in `project.json`.
 3. **Provider-agnostic model calls**: Call whatever multimodal API, CLI, MCP server, or local model skill is available in the current environment (image gen/edit, video T2V/I2V/F2V/R2V, TTS/voice, music, SFX, vision QC). Never hardcode a single vendor into project structure.
 4. **Mandatory cost confirmation gate**: Before executing any paid or batch generation request (image, video, audio), present the exact shot IDs, modality, chosen model/provider, count, and estimated scope, and obtain explicit user confirmation.
