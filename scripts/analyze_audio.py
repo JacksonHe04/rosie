@@ -27,11 +27,13 @@ def decode_pcm(audio_path: Path, af: str | None = None) -> tuple[int, ...]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Analyze audio energy timeline and bass drops/pauses.")
+    parser = argparse.ArgumentParser(description="Analyze audio energy timeline and slice exact Audio-Driven clips.")
     parser.add_argument("audio", help="Path to audio file (mp3, wav, m4a, etc.)")
     parser.add_argument("--window", type=float, default=0.25, help="Analysis step in seconds (default: 0.25)")
     parser.add_argument("--jump-threshold", type=float, default=0.14, help="Energy delta to flag a structural transition")
     parser.add_argument("--json-out", default=None, help="Optional path to save full JSON timeline")
+    parser.add_argument("--slice", nargs=2, type=float, metavar=("START", "DURATION"), help="Export an exact 320k/48kHz MP3 slice for Audio-Driven video generation")
+    parser.add_argument("--slice-out", default=None, help="Output MP3 path when --slice is set")
     args = parser.parse_args()
 
     if not shutil.which("ffmpeg"):
@@ -39,6 +41,21 @@ def main() -> int:
         return 1
 
     audio_path = Path(args.audio).resolve()
+    if args.slice:
+        start_sec, dur_sec = args.slice
+        out_p = Path(args.slice_out) if args.slice_out else audio_path.with_name(f"{audio_path.stem}_{start_sec:06.2f}_{start_sec + dur_sec:06.2f}.mp3")
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", f"{start_sec:.3f}", "-i", str(audio_path), "-t", f"{dur_sec:.3f}",
+                "-vn", "-c:a", "libmp3lame", "-b:a", "320k", "-ar", "48000", "-ac", "2",
+                str(out_p),
+            ],
+            check=True,
+        )
+        print(json.dumps({"sliced": str(out_p.resolve()), "start_sec": start_sec, "duration_sec": dur_sec}, indent=2))
+        return 0
     full = decode_pcm(audio_path)
     bass = decode_pcm(audio_path, af="lowpass=f=140")
     step = max(1, int(16000 * args.window))

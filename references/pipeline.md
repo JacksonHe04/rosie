@@ -43,8 +43,10 @@ Never jump straight to video generation when recurring characters, props, or wor
 
 1. **Cost confirmation gate**: List the exact shots, modality, provider/model, clip durations, and count, and wait for user approval before executing requests.
 2. Write reproducible prompts (`prompts/S01-video.md`) and save executable request runner scripts into `requests/` (reading from `prompts/`) before calling any generation API — never rely on ephemeral inline heredocs that leave `requests/` empty.
-3. Download returned media URLs to `assets/clips/` and `assets/audio/` immediately — hosted provider URLs expire.
-4. Keep failed/rejected takes (`-v1`, `-v2`) until the approved take is verified and recorded in `selected_clip`.
+3. For Audio-Driven singing/lip-sync shots, slice exact timestamp-matched `.mp3` reference segments (`scripts/analyze_audio.py --slice`), pass them as `--ref-audio`, and save both `*-raw.mp4` (to audit native audio preservation) and `*-muxed.mp4` (master BGM swapped cleanly via FFmpeg).
+4. **Use async wait windows productively**: While remote Stage 3–5 generation batches execute asynchronously (`2–6 min`), do not sit idle — update `design/cost-ledger.json`, refine upcoming shot prompts, or distill newly validated craft lessons back into Rosie.
+5. Download returned media URLs to `assets/clips/` and `assets/audio/` immediately — hosted provider URLs expire.
+6. Keep failed/rejected takes (`-v1`, `-v2`) until the approved take is verified and recorded in `selected_clip`.
 
 ## Stage 6 — FFmpeg Assembly & QC
 

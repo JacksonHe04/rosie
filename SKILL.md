@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.8.0"
+  version: "0.9.0"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -87,7 +87,7 @@ Read [references/pipeline.md](references/pipeline.md) for full stage details and
 2. **Storyboard & Shotlist**: Write `design/storyboard.md` and populate `shots[]` in `project.json` with explicit timing, subjects, and transitions.
 3. **Identity & Style Anchors**: Create reusable character turnarounds / reference sheets and style frames in `assets/sheets/` before generating scene shots.
 4. **Keyframes**: Generate or normalize scene keyframes into `assets/keyframes/` using anchor sheets for visual consistency. Write one prompt file per shot in `prompts/`.
-5. **Video & Audio Generation**: Generate video clips (`assets/clips/`) and dialogue/SFX/music (`assets/audio/`). Respect the cost confirmation gate before every generation batch. Download remote URLs immediately to local disk.
+5. **Video & Audio Generation**: Generate video clips (`assets/clips/`) and dialogue/SFX/music (`assets/audio/`). Respect the cost confirmation gate before every generation batch. For any singing/lip-sync shot (performance or narrative), slice exact timestamped `--ref-audio` segments (`scripts/analyze_audio.py --slice`), keep `*-raw.mp4` + `*-muxed.mp4`, and use async generation wait windows productively to update `cost-ledger.json` or codify newly validated craft lessons back into Rosie. Download remote URLs immediately to local disk.
 6. **FFmpeg Assembly, Surgical Patching & Review**: Probe every clip with `scripts/probe_assets.py`, normalize streams, assemble to `output/`, and iterate on weak shots via surgical frame-range patching (`scripts/optical_post.py patch`) instead of full timeline re-renders. Respect user review preference: deliver rendered `.mp4` files directly when the user prefers visual playback over self-extracted QC strips. Lock picture completely before burning final typography/subtitles.
 
 ### 3. Attach a Style Preset (Optional)
@@ -108,9 +108,10 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
   uv run --with pillow python3 scripts/build_identity_sheet.py candidates raw-photos/ --out projects/<slug>/assets/sheets/candidates.jpg
   uv run --with pillow python3 scripts/build_identity_sheet.py build picked-01.jpg picked-02.jpg ... --out projects/<slug>/assets/sheets/base-identity.jpg --cutouts-dir projects/<slug>/assets/sheets/cutouts
   ```
-- Extract audio energy & bass drops/pauses for MV timing:
+- Extract audio energy, bass drops/pauses, or slice exact 320k/48kHz MP3 segments for Audio-Driven `--ref-audio` lip-sync:
   ```bash
   python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
+  python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3 --slice 54.25 10.0 --slice-out projects/<slug>/assets/audio/slices/chorus1.mp3
   ```
 - Decrypt local NetEase `.ncm` tracks directly into `assets/audio/` (100% offline, zero pip deps, preserves original MP3/FLAC + tags/cover; add `--to-mp3` to transcode lossless FLAC to 320kbps MP3, `--extract-cover` to save cover art, `-r` for folders):
   ```bash
