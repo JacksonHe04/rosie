@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.10.1"
+  version: "0.11.0"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -19,7 +19,7 @@ Rosie is a **no-SaaS, no-harness** video production infrastructure. It contains 
 
 ## Core Principles
 
-1. **Filesystem is state**: Every project lives in a self-contained directory (`projects/<slug>/`) with declarative state (`project.json`), human-readable plans (`design/`), reproducible prompts (`prompts/`), executable request scripts (`requests/`), local media (`assets/`), and final renders (`output/`).
+1. **Filesystem is state (no ephemeral inline code)**: Every project lives in a self-contained directory (`projects/<slug>/`) with declarative state (`project.json`), human-readable plans (`design/`), reproducible prompts (`prompts/`), executable request/render scripts (`requests/`), local media (`assets/`), and final renders (`output/`). **Never run non-trivial generation, title-card rendering, logo cleanup, or assembly logic as disposable inline `python3 - <<'PY'` shell heredocs** — save general tools into Rosie `scripts/` and project-specific runners into `projects/<slug>/requests/` before executing so every visual recipe stays permanently reproducible.
 2. **No harness loop inside Rosie**: Never spin up a nested agent loop or autonomous batch runner. Execute one stage at a time inside the host harness, inspect outputs, and advance state in `project.json`.
 3. **Provider-agnostic model calls**: Call whatever multimodal API, CLI, MCP server, or local model skill is available in the current environment (image gen/edit, video T2V/I2V/F2V/R2V, TTS/voice, music, SFX, vision QC). Never hardcode a single vendor into project structure.
 4. **Mandatory cost confirmation gate**: Before executing any paid or batch generation request (image, video, audio), present the exact shot IDs, modality, chosen model/provider, count, and estimated scope, and obtain explicit user confirmation.
@@ -58,6 +58,7 @@ rosie/
 │   ├── ingest_reference.py    # Download/mux Douyin & reference videos into _satellites/<collection>/
 │   ├── track_cost.py          # Pre-flight cost estimator & per-project cost ledger (actual vs public equiv)
 │   ├── mix_foley.py           # Music-adaptive envelope-following V2A Foley mixer beneath master BGM
+│   ├── render_end_slate.py    # Deterministic cinema end-slate renderer (verified fonts + stray-pixel logo trim)
 │   └── optical_post.py        # Local ROI serif bilingual subtitles, transparent logo extract & surgical frame patch
 └── assets/
     └── templates/
@@ -137,6 +138,10 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
 - Mix V2A Foley SFX adaptively beneath a master BGM track (automatically ducks Foley peaks during quiet/lo-fi vocal breaks without burying footsteps or zippers):
   ```bash
   uv run --with numpy python3 scripts/mix_foley.py --video output/locked.mp4 --bgm assets/audio/bgm.mp3 --foley assets/audio/foley.wav --out output/final-foley.mp4 --report
+  ```
+- Render a deterministic cinema end-slate (verifies real FreeType fonts — never silently falls back to bitmap default — and auto-trims stray alpha specks above/below transparent logos):
+  ```bash
+  uv run --with numpy --with pillow python3 scripts/render_end_slate.py --title "Artist — Track" --subtitle "Unofficial Visual Spec" --brand-logo brand.png --tech-logo model-logo.png --out-png output/end-slate.png --out-mp4 output/end-slate.mp4
   ```
 - Run local optical post-production (transparent logo cutout, pixel-exact bottom-left equal-scale serif bilingual subtitles, surgical frame-range patching — zero NLE agent paywalls):
   ```bash
