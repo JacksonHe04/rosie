@@ -6,7 +6,7 @@ compatibility: Requires Python 3.10+ and FFmpeg/ffprobe in PATH; optionally bind
 allowed-tools: Read Write Edit Bash Grep Glob
 metadata:
   author: JacksonHe04
-  version: "0.7.0"
+  version: "0.8.0"
   updated: "2027-01-02"
   repo: "https://github.com/JacksonHe04/rosie"
   audience: agent
@@ -41,6 +41,7 @@ rosie/
 │   ├── project-layout.md      # Directory contract, project.json schema, asset naming
 │   ├── pipeline.md            # 6-stage video production workflow & stage gates
 │   ├── formats.md             # Playbooks for MV, animation, short drama, promo/essay
+│   ├── casting-sheets.md      # Two-tier real-person casting sheets, single-base-ref rule & anti-AI-slop prompts
 │   ├── reference-ingest.md    # Douyin/reference video ingest & local _satellites/ study archives
 │   ├── model-adapters.md      # Provider-agnostic modality interface & upload/queue rules
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing capabilities (18 tools)
@@ -49,6 +50,7 @@ rosie/
 │   ├── init_project.py        # Scaffold projects/<slug>/ from templates
 │   ├── probe_assets.py        # Inspect media files via ffprobe -> structured JSON
 │   ├── catalog_assets.py      # Catalog 100+ mixed photos/videos/Live Photos into JSON + 5x5 sheets
+│   ├── build_identity_sheet.py # Zero-clipping candidate sheets & Apple Vision neural-matted Base Identity Sheets
 │   ├── analyze_audio.py       # Extract full/sub-bass energy timeline & drop/pause timestamps
 │   ├── decrypt_ncm.py         # Zero-dep local NCM -> lossless MP3/FLAC decryptor (+ optional --to-mp3)
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction
@@ -101,6 +103,11 @@ Browse `styles/README.md` before storyboarding. Each style lives in its own fold
     --catalog-out projects/<slug>/design/source-catalog.json \
     --sheets-dir projects/<slug>/output/source-sheets
   ```
+- Build zero-clipping real-person candidate review sheets & neural-matted Isolated Base Identity Sheets (Layer 1 for Two-Tier Casting Sheets, see [references/casting-sheets.md](references/casting-sheets.md)):
+  ```bash
+  uv run --with pillow python3 scripts/build_identity_sheet.py candidates raw-photos/ --out projects/<slug>/assets/sheets/candidates.jpg
+  uv run --with pillow python3 scripts/build_identity_sheet.py build picked-01.jpg picked-02.jpg ... --out projects/<slug>/assets/sheets/base-identity.jpg --cutouts-dir projects/<slug>/assets/sheets/cutouts
+  ```
 - Extract audio energy & bass drops/pauses for MV timing:
   ```bash
   python3 scripts/analyze_audio.py projects/<slug>/assets/audio/bgm.mp3
@@ -139,6 +146,7 @@ Load only the reference needed for the current stage:
 - Workspace contract & manifest schema → [references/project-layout.md](references/project-layout.md)
 - End-to-end production stages & checklists → [references/pipeline.md](references/pipeline.md)
 - Recipes for MV, Animation, Short Drama, Promo → [references/formats.md](references/formats.md)
+- Real-person two-tier casting sheets & anti-AI-slop prompting → [references/casting-sheets.md](references/casting-sheets.md)
 - Reference video ingest (Douyin lossless DASH + `_satellites/` archives) → [references/reference-ingest.md](references/reference-ingest.md)
 - Calling any image/video/audio model API cleanly → [references/model-adapters.md](references/model-adapters.md)
 - Offline structured editing via `mediakit-cli --local` (18 tools) → [references/mediakit-local.md](references/mediakit-local.md)

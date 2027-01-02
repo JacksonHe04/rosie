@@ -46,6 +46,7 @@ rosie/
 │   ├── project-layout.md      # Directory contract, project.json schema, naming
 │   ├── pipeline.md            # 6-stage video production pipeline & stage gates
 │   ├── formats.md             # Recipes for MV, animation, short drama, promo
+│   ├── casting-sheets.md      # Two-tier real-person casting sheets & anti-AI-slop 35mm prompting
 │   ├── reference-ingest.md    # Douyin/reference video ingest & local _satellites/ study archives
 │   ├── model-adapters.md      # Provider-agnostic modality contract & cost gate
 │   ├── mediakit-local.md      # Bound mediakit-cli --local offline editing tools (18 tools)
@@ -54,6 +55,7 @@ rosie/
 │   ├── init_project.py        # Scaffold a new project under projects/<slug>/
 │   ├── probe_assets.py        # Inspect media metadata via ffprobe as JSON
 │   ├── catalog_assets.py      # Index 100+ photos/videos/Live Photos into 5x5 contact sheets
+│   ├── build_identity_sheet.py # Zero-clipping candidate sheets & neural-matted Base Identity Sheets
 │   ├── analyze_audio.py       # Detect sub-bass drops, pauses & energy envelope for MVs
 │   ├── decrypt_ncm.py         # Zero-dep local NCM -> lossless MP3/FLAC decryptor (+ optional --to-mp3)
 │   ├── analyze_reference_mv.py # Hardware-accelerated single-pass MV cut/strobe/luma deconstruction

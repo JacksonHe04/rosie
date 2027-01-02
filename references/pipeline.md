@@ -25,9 +25,12 @@ Lock these decisions in `project.json` before writing shots:
 
 Never jump straight to video generation when recurring characters, props, or worlds matter.
 
-1. Generate one **character sheet** per recurring subject into `assets/sheets/` (front + 3/4 or side view, neutral lighting, clean plain background, consistent wardrobe).
-2. Optionally generate 1–2 **style/location anchor frames** to lock palette, texture, and lighting.
-3. Review sheets visually (via the host harness's image reading capability) and lock them before Stage 4.
+- **Animation / IP characters**: Generate one **character turnaround sheet** per recurring subject into `assets/sheets/` (front / 3/4 / side / expression cues, neutral lighting, clean plain background, consistent wardrobe).
+- **Real people / commercial MV artists**: Follow [casting-sheets.md](casting-sheets.md) using the **Two-Tier Casting Sheet System**:
+  1. **Layer 1 (Isolated Base Identity Sheet)**: Build a numbered zero-clipping candidate contact sheet via `scripts/build_identity_sheet.py candidates`, let the user select 8–12 unobstructed angles (incl. full-body proportions), then run `scripts/build_identity_sheet.py build` for native neural person matting onto uniform neutral studio grey (`#383A3F`).
+  2. **Layer 2 (Multi-Look Casting Sheets)**: Generate 6–8 reusable `2×2` Look Sheets (front CU / upright medium / 3/4 profile / head-to-toe full body) passing **only** the unified Layer-1 Base Identity Sheet and following the Anti-AI-Slop 35mm prompting table. Lock human-approved sheets into `assets/sheets/approved/` and record them in `project.json`.
+- Optionally generate 1–2 **style/location anchor frames** to lock palette, texture, and lighting.
+- Review sheets visually and obtain human approval before Stage 4/5.
 
 ## Stage 4 — Keyframes
 
@@ -39,7 +42,7 @@ Never jump straight to video generation when recurring characters, props, or wor
 ## Stage 5 — Video & Audio Generation
 
 1. **Cost confirmation gate**: List the exact shots, modality, provider/model, clip durations, and count, and wait for user approval before executing requests.
-2. Write reproducible prompts (`prompts/S01-video.md`) and optional request scripts (`requests/`).
+2. Write reproducible prompts (`prompts/S01-video.md`) and save executable request runner scripts into `requests/` (reading from `prompts/`) before calling any generation API — never rely on ephemeral inline heredocs that leave `requests/` empty.
 3. Download returned media URLs to `assets/clips/` and `assets/audio/` immediately — hosted provider URLs expire.
 4. Keep failed/rejected takes (`-v1`, `-v2`) until the approved take is verified and recorded in `selected_clip`.
 
