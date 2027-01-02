@@ -86,6 +86,18 @@ def main() -> int:
     parser.add_argument("--window-ms", type=float, default=250.0, help="RMS envelope window in ms (default: 250)")
     parser.add_argument("--attack-ms", type=float, default=30.0, help="Gain reduction attack time in ms (default: 30)")
     parser.add_argument("--release-ms", type=float, default=300.0, help="Gain recovery release time in ms (default: 300)")
+    parser.add_argument(
+        "--section-gain",
+        action="append",
+        default=[],
+        help="Optional per-section Foley trim 'START:END:DB' (repeatable, e.g. '78:88:+5.5' or '129:140.5:-2.8')",
+    )
+    parser.add_argument(
+        "--true-peak-db",
+        type=float,
+        default=-1.0,
+        help="Transparent brickwall peak ceiling in dBFS/dBTP via FFmpeg alimiter (default: -1.0; 0 to disable)",
+    )
     parser.add_argument("--sr", type=int, default=48000, help="Processing sample rate (default: 48000)")
     parser.add_argument("--audio-only", action="store_true", help="Write mixed WAV to --out instead of muxing MP4")
     parser.add_argument("--report", action="store_true", help="Print per-block dB telemetry")
@@ -134,8 +146,24 @@ def main() -> int:
     base_gain = float(np.clip((bgm_p75 * (10.0 ** (-args.margin_db / 20.0))) / max(sfx_p85, 1e-6), 0.20, max_boost_lin))
 
     # Dynamic music-following ceiling: Foley automatically ducks during quiet drops & loud Foley spikes
-    max_sfx_allowed = e_bgm * (10.0 ** (-args.margin_db / 20.0))
-    raw_gain = np.full(n_frames, base_gain, dtype=np.float64)
+    frame_times = (np.arange(n_frames) * hop + win // 2) / float(sr)
+    sec_gain_db = np.zeros(n_frames, dtype=np.float64)
+    sec_ceil_db = np.zeros(n_frames, dtype=np.float64)
+    ramp = 0.35
+    for spec in args.section_gain:
+        parts = spec.split(":")
+        if len(parts) != 3:
+            sys.exit(f"Invalid --section-gain '{spec}'; expected START:END:DB")
+        t0, t1, gdb = float(parts[0]), float(parts[1]), float(parts[2])
+        w_in = np.clip((frame_times - (t0 - ramp)) / max(ramp, 1e-3), 0.0, 1.0)
+        w_out = np.clip(((t1 + ramp) - frame_times) / max(ramp, 1e-3), 0.0, 1.0)
+        w = 0.5 - 0.5 * np.cos(np.pi * np.minimum(w_in, w_out))
+        sec_gain_db += gdb * w
+        if gdb < 0.0:
+            sec_ceil_db += gdb * w
+
+    max_sfx_allowed = e_bgm * (10.0 ** (-(args.margin_db - sec_ceil_db) / 20.0))
+    raw_gain = base_gain * (10.0 ** (sec_gain_db / 20.0))
     projected = e_sfx * raw_gain
     over = projected > max_sfx_allowed
     raw_gain[over] = max_sfx_allowed[over] / np.maximum(e_sfx[over], 1e-9)
@@ -156,12 +184,12 @@ def main() -> int:
     gain_samples = np.interp(np.arange(n), t_frames, smooth_gain).astype(np.float32)[:, None]
 
     sfx_out = sfx_a * gain_samples
-    summed = bgm_a * float(args.bgm_gain) + sfx_out
-    mixed = (np.tanh(summed * 0.98) / np.tanh(0.98)).astype(np.float32)
+    summed = (bgm_a * float(args.bgm_gain) + sfx_out).astype(np.float32)
+    mixed = summed if args.true_peak_db < 0 else (np.tanh(summed * 0.98) / np.tanh(0.98)).astype(np.float32)
 
     if args.report:
         step_sec = 5 if dur > 25 else 1
-        print(f"base_gain={20*np.log10(base_gain):+.1f} dB | margin={args.margin_db:.1f} dB | dur={dur:.2f}s")
+        print(f"base_gain={20*np.log10(base_gain):+.1f} dB | margin={args.margin_db:.1f} dB | tp={args.true_peak_db:.1f} dB | dur={dur:.2f}s")
         print("sec_range | BGM_dB | adaptSFX_dB | gain_dB | delta")
         for s0 in range(0, int(dur), step_sec):
             i0 = s0 * sr
@@ -173,6 +201,11 @@ def main() -> int:
             g_db = 20 * np.log10(np.mean(gain_samples[i0:i1]) + 1e-12)
             print(f"{s0:4d}-{min(int(dur), s0+step_sec):4d} | {b_db:6.1f} | {f_db:11.1f} | {g_db:+7.1f} | {f_db - b_db:+6.1f} dB")
 
+    lim_af: list[str] = []
+    if args.true_peak_db < 0:
+        lim_lin = 10.0 ** (args.true_peak_db / 20.0)
+        lim_af = ["-af", f"alimiter=limit={lim_lin:.6f}:attack=3:release=50:level=disabled"]
+
     with tempfile.NamedTemporaryFile(suffix=".pcm", delete=False) as tf:
         pcm_tmp = Path(tf.name)
     try:
@@ -182,6 +215,7 @@ def main() -> int:
                 [
                     "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
                     "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", str(pcm_tmp),
+                    *lim_af,
                     "-c:a", "pcm_s16le", str(out_p),
                 ],
                 check=True,
@@ -193,7 +227,7 @@ def main() -> int:
                     "-i", str(video_p),
                     "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", str(pcm_tmp),
                     "-map", "0:v:0", "-map", "1:a:0",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
+                    "-c:v", "copy", *lim_af, "-c:a", "aac", "-b:a", "320k",
                     "-shortest", "-movflags", "+faststart",
                     str(out_p),
                 ],
