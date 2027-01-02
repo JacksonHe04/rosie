@@ -99,7 +99,8 @@ def main() -> int:
     p.add_argument("--title", required=True, help="Main title line (e.g. 'Artist — Track Title')")
     p.add_argument("--subtitle", default="", help="Secondary credit line (smallcaps serif)")
     p.add_argument("--brand-logo", default="", help="Optional studio/brand logo PNG")
-    p.add_argument("--brand-size", type=int, default=180, help="Brand logo max height/width px (default: 180)")
+    p.add_argument("--brand-size", type=int, default=120, help="Brand logo max height/width px (default: 120)")
+    p.add_argument("--brand-wordmark", default="", help="Optional brand wordmark placed beside brand logo; use 'BOLD|LIGHT' to split heavy/thin weights matching tech-logo cap height")
     p.add_argument("--tech-logo", default="", help="Optional standalone partner/model transparent PNG logo")
     p.add_argument("--tech-height", type=int, default=44, help="Partner/model logo height px (default: 44)")
     p.add_argument("--tech-opacity", type=float, default=0.90, help="Partner/model logo opacity 0..1 (default: 0.90)")
@@ -153,29 +154,85 @@ def main() -> int:
         r, g, b, a = raw_t.split()
         t_img = Image.merge("RGBA", (r, g, b, a.point(lambda v: int(v * args.tech_opacity))))
 
+    def render_wordmark_rgba(spec: str, target_cap_h: int) -> Image.Image:
+        """Render crisp geometric bold|light wordmark cropped to exact optical cap height."""
+        parts = spec.split("|", 1)
+        bold_txt = parts[0].strip()
+        light_txt = parts[1].strip() if len(parts) > 1 else ""
+
+        font_path = "/System/Library/Fonts/Avenir Next.ttc"
+        if not Path(font_path).exists():
+            font_path = "/System/Library/Fonts/HelveticaNeue.ttc"
+            bold_idx, light_idx = 1, 5
+        else:
+            bold_idx, light_idx = 0, 10
+
+        # Render oversized then scale to exact cap-height so optical alignment matches tech logo 1:1
+        probe_sz = max(32, int(round(target_cap_h * 1.48)))
+        f_b = ImageFont.truetype(font_path, probe_sz, index=bold_idx)
+        f_l = ImageFont.truetype(font_path, probe_sz, index=light_idx)
+        tr_b = max(2.0, probe_sz * 0.14)
+        tr_l = max(2.0, probe_sz * 0.16)
+        word_gap = probe_sz * 0.42
+
+        tmp = Image.new("RGBA", (2400, probe_sz * 3), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tmp)
+        x = 20.0
+        y0 = probe_sz // 2
+        for ch in bold_txt:
+            td.text((x, y0), ch, font=f_b, fill=(244, 244, 240, 255))
+            bb = td.textbbox((0, 0), ch, font=f_b)
+            x += (bb[2] - bb[0]) + tr_b
+        if light_txt:
+            x += word_gap
+            for ch in light_txt:
+                td.text((x, y0), ch, font=f_l, fill=(224, 226, 232, 255))
+                bb = td.textbbox((0, 0), ch, font=f_l)
+                x += (bb[2] - bb[0]) + tr_l
+
+        bbox = tmp.getbbox()
+        if not bbox:
+            return tmp.crop((0, 0, 1, 1))
+        cropped = tmp.crop(bbox)
+        scale = target_cap_h / max(1, cropped.height)
+        return cropped.resize((max(1, int(round(cropped.width * scale))), target_cap_h), Image.Resampling.LANCZOS)
+
+    w_img = None
+    if args.brand_wordmark:
+        target_wm_h = max(16, int(round(args.tech_height * sy * 0.92)))
+        w_img = render_wordmark_rgba(args.brand_wordmark, target_wm_h)
+
     if args.layout == "row":
-        # Balanced cinema title + single-row side-by-side logo lockup (brand left | vertical tick | tech right)
+        # Balanced cinema title + single-row lockup: [brand icon + brand wordmark] | [tech logo]
         draw_tracked_centered(draw, W, args.title, int(round(270 * sy)), f_title, (244, 244, 240, 255), tracking=3.2)
         if args.subtitle:
             draw_tracked_centered(draw, W, args.subtitle, int(round(362 * sy)), f_sub, (168, 170, 176, 255), tracking=2.2)
 
-        draw.line([(W // 2 - 260, int(round(446 * sy))), (W // 2 + 260, int(round(446 * sy)))], fill=(48, 50, 56, 255), width=1)
+        draw.line([(W // 2 - 280, int(round(448 * sy))), (W // 2 + 280, int(round(448 * sy)))], fill=(48, 50, 56, 255), width=1)
 
-        row_cy = int(round(635 * sy))
-        if b_img and t_img:
-            gap = int(round(args.row_gap * sy))
-            total_w = b_img.width + gap + t_img.width
-            left_x = (W - total_w) // 2
-            img.alpha_composite(b_img, (left_x, row_cy - b_img.height // 2))
-            # Subtle vertical hairline centered between brand emblem and tech logo
-            div_x = left_x + b_img.width + gap // 2
-            div_h = int(round(42 * sy))
-            draw.line([(div_x, row_cy - div_h), (div_x, row_cy + div_h)], fill=(54, 56, 62, 255), width=1)
-            img.alpha_composite(t_img, (left_x + b_img.width + gap, row_cy - t_img.height // 2))
-        elif b_img:
-            img.alpha_composite(b_img, ((W - b_img.width) // 2, row_cy - b_img.height // 2))
-        elif t_img:
-            img.alpha_composite(t_img, ((W - t_img.width) // 2, row_cy - t_img.height // 2))
+        row_cy = int(round(625 * sy))
+        icon_wm_gap = int(round(30 * sy)) if (b_img and w_img) else 0
+        left_w = (b_img.width if b_img else 0) + icon_wm_gap + (w_img.width if w_img else 0)
+        right_w = t_img.width if t_img else 0
+        gap = int(round(args.row_gap * sy)) if (left_w and right_w) else 0
+        total_w = left_w + gap + right_w
+        x = (W - total_w) // 2
+
+        if b_img:
+            img.alpha_composite(b_img, (x, row_cy - b_img.height // 2))
+            x += b_img.width + icon_wm_gap
+        if w_img:
+            img.alpha_composite(w_img, (x, row_cy - w_img.height // 2))
+            x += w_img.width
+
+        if left_w and right_w:
+            div_x = x + gap // 2
+            div_h = int(round(34 * sy))
+            draw.line([(div_x, row_cy - div_h), (div_x, row_cy + div_h)], fill=(60, 62, 68, 255), width=1)
+            x += gap
+
+        if t_img:
+            img.alpha_composite(t_img, (x, row_cy - t_img.height // 2))
     else:
         draw_tracked_centered(draw, W, args.title, int(round(138 * sy)), f_title, (244, 244, 240, 255), tracking=3.0)
         if args.subtitle:
