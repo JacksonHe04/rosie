@@ -135,3 +135,8 @@ uv run --with numpy python3 scripts/mix_foley.py \
 ```
 
 *(For long locked cuts fed to upload-capped APIs like 32 MB gateways, transcode a lightweight `720p -an -crf 28` silent visual proxy for V2A Foley generation, then mux the resulting WAV onto the untouched `1080p` master via `scripts/mix_foley.py`.)*
+
+**Avoiding phantom lip-sync speech in multimodal V2A models (e.g., Seed Audio 1.5):**
+1. **Chunk into `10–20s` scene-aligned segments concurrently** rather than feeding a 2-minute video in one pass — parallel chunks run faster and produce far tighter visual-to-Foley synchronization.
+2. **Use square-bracket SFX-only formatting** (`[Scene ambience and physical sound effects only... No dialogue, no speech, no singing, no music]`).
+3. **Physically strip the speech stem via stem separation**: Joint speech+SFX models still tend to hallucinate faint mumbling whenever a singer's lips move on screen. Run each generated chunk through stem separation (`operation: "stem"`) and discard `speaker` and `bgm` stems, retaining **exclusively the `sfx` stem** before concatenating and feeding into `scripts/mix_foley.py`.
